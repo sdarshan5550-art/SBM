@@ -497,11 +497,9 @@ async function startServer() {
         taxAmount = Math.round(taxableAmount * (gstPercent / 100));
         totalAmount = taxableAmount + taxAmount;
       }
-      // SBM Hotel (SBM1) offers 5% off only when the guest pays the full amount online.
+      // Both SBM properties offer 5% off only when the guest pays the full amount online.
       // Apply this on the final amount after any valid coupon, including taxes.
-      const onlinePaymentDiscount = property.code === 'sbm-hotel'
-        ? Math.round(totalAmount * 0.05 * 100) / 100
-        : 0;
+      const onlinePaymentDiscount = Math.round(totalAmount * 0.05 * 100) / 100;
       totalAmount = Math.max(0, Math.round((totalAmount - onlinePaymentDiscount) * 100) / 100);
       discountAmount += onlinePaymentDiscount;
       const amountInPaise = Math.round(totalAmount * 100);
