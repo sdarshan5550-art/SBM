@@ -497,6 +497,13 @@ async function startServer() {
         taxAmount = Math.round(taxableAmount * (gstPercent / 100));
         totalAmount = taxableAmount + taxAmount;
       }
+      // SBM Hotel (SBM1) offers 5% off only when the guest pays the full amount online.
+      // Apply this on the final amount after any valid coupon, including taxes.
+      const onlinePaymentDiscount = property.code === 'sbm-hotel'
+        ? Math.round(totalAmount * 0.05 * 100) / 100
+        : 0;
+      totalAmount = Math.max(0, Math.round((totalAmount - onlinePaymentDiscount) * 100) / 100);
+      discountAmount += onlinePaymentDiscount;
       const amountInPaise = Math.round(totalAmount * 100);
 
       // Retrieve Property Payment Gateway Configuration
@@ -1253,10 +1260,19 @@ async function startServer() {
     if (updatedBooking.coupon_code) {
       const coupon = db.getCouponByCode(updatedBooking.coupon_code);
       if (coupon) {
+        // Keep coupon reporting separate from the automatic online-payment discount.
+        const couponValidation = db.validateCoupon({
+          code: updatedBooking.coupon_code,
+          roomId: updatedBooking.room_type_id,
+          bookingAmount: updatedBooking.room_subtotal,
+          guestEmail: updatedBooking.guest_email,
+          guestPhone: updatedBooking.guest_phone
+        });
+        const couponDiscount = couponValidation.valid ? couponValidation.discountAmount : 0;
         if (isPostgresAvailable()) {
-          postgresRecordCouponUsage(coupon.id, updatedBooking.id, updatedBooking.guest_email, updatedBooking.guest_phone, updatedBooking.discount_amount || 0).catch(console.error);
+          postgresRecordCouponUsage(coupon.id, updatedBooking.id, updatedBooking.guest_email, updatedBooking.guest_phone, couponDiscount).catch(console.error);
         }
-        db.recordCouponUsage(coupon.id, updatedBooking.id, updatedBooking.guest_email, updatedBooking.guest_phone, updatedBooking.discount_amount || 0);
+        db.recordCouponUsage(coupon.id, updatedBooking.id, updatedBooking.guest_email, updatedBooking.guest_phone, couponDiscount);
       }
     }
 
