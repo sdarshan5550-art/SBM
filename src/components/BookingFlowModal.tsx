@@ -80,7 +80,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
   const taxableAmt = Math.max(0, subtotalAmt - discountAmt);
   const taxAmt = appliedCoupon?.valid ? appliedCoupon.taxAmount : selectedResult.taxAmount;
   const finalTotalAmt = appliedCoupon?.valid ? appliedCoupon.totalAmount : selectedResult.totalAmount;
-  const onlineDiscountAmt = isSBM1 && paymentMethod === 'online' ? Math.round(finalTotalAmt * 0.05 * 100) / 100 : 0;
+  const onlineDiscountAmt = paymentMethod === 'online' ? Math.round(finalTotalAmt * 0.05 * 100) / 100 : 0;
   const payableTotalAmt = Math.max(0, finalTotalAmt - onlineDiscountAmt);
 
   const handleApplyCoupon = async () => {
@@ -665,7 +665,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                         </div>
                         <div className="text-[11px] text-[#666666] mt-0.5">
                           {paymentOptionSubtitle}
-                          {isSBM1 && <span className="block text-emerald-700 font-semibold mt-1">Pay the full amount online and get 5% off.</span>}
+                          <span className="block text-emerald-700 font-semibold mt-1">Pay the full amount online and get 5% off.</span>
                         </div>
                       </div>
                     </label>
