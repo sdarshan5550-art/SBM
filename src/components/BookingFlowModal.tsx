@@ -80,6 +80,8 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
   const taxableAmt = Math.max(0, subtotalAmt - discountAmt);
   const taxAmt = appliedCoupon?.valid ? appliedCoupon.taxAmount : selectedResult.taxAmount;
   const finalTotalAmt = appliedCoupon?.valid ? appliedCoupon.totalAmount : selectedResult.totalAmount;
+  const onlineDiscountAmt = isSBM1 && paymentMethod === 'online' ? Math.round(finalTotalAmt * 0.05 * 100) / 100 : 0;
+  const payableTotalAmt = Math.max(0, finalTotalAmt - onlineDiscountAmt);
 
   const handleApplyCoupon = async () => {
     if (!couponCodeInput.trim()) {
@@ -622,9 +624,15 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                         <span>GST & Taxes ({Number(selectedResult.roomType.tax_percent ?? 0)}% {isTaxInclusive ? 'included in tariff' : ''})</span>
                         <span className="font-medium text-[#1A1A1A]">₹{taxAmt.toLocaleString('en-IN')}</span>
                       </div>
+                      {onlineDiscountAmt > 0 && (
+                        <div className="flex justify-between text-emerald-700 font-semibold">
+                          <span>Full Online Payment Discount (5%)</span>
+                          <span>-₹{onlineDiscountAmt.toLocaleString('en-IN')}</span>
+                        </div>
+                      )}
                       <div className="border-t border-stone-200 pt-2 flex justify-between text-sm font-serif font-bold text-[#1A1A1A]">
                         <span>Total Amount Payable</span>
-                        <span className="text-[#C5A059] text-base font-bold">₹{finalTotalAmt.toLocaleString('en-IN')}</span>
+                        <span className="text-[#C5A059] text-base font-bold">₹{payableTotalAmt.toLocaleString('en-IN')}</span>
                       </div>
                     </div>
                   );
@@ -657,6 +665,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                         </div>
                         <div className="text-[11px] text-[#666666] mt-0.5">
                           {paymentOptionSubtitle}
+                          {isSBM1 && <span className="block text-emerald-700 font-semibold mt-1">Pay the full amount online and get 5% off.</span>}
                         </div>
                       </div>
                     </label>
@@ -678,7 +687,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                           )}
                         </div>
                         <div className="text-[11px] text-[#666666] mt-0.5">
-                          Pay cash or UPI at the front desk upon check-in.
+                          Pay cash or UPI at the front desk upon check-in. Full booking amount applies; no online discount.
                         </div>
                       </div>
                     </label>
@@ -723,7 +732,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                     ) : paymentMethod === 'online' ? (
                       <>
                         <Lock className="w-3.5 h-3.5 text-[#C5A059]" />
-                        <span>PAY NOW (₹{finalTotalAmt.toLocaleString('en-IN')})</span>
+                        <span>PAY NOW (₹{payableTotalAmt.toLocaleString('en-IN')})</span>
                       </>
                     ) : (
                       <>
