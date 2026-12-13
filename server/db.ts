@@ -1426,7 +1426,12 @@ class DatabaseService {
       }
 
       const roomBookings = validBookings.filter(b => b.room_type_id === room.id);
-      const roomBlocks = validBlocks.filter(blk => blk.room_type_id === room.id);
+      // Match both the stable room-type ID and category code. Older block records
+      // may contain only room_code, while current admin records store both fields.
+      const roomBlocks = validBlocks.filter(blk =>
+        (blk.room_type_id === room.id || blk.room_type_id === room.room_code || blk.room_code === room.room_code) &&
+        (!blk.property_code || blk.property_code === room.property_code)
+      );
       const roomHolds = validHolds.filter((h: any) => h.room_type_id === room.id || h.room_type_id === room.room_code);
 
       // Find max occupancy for any night in stay
