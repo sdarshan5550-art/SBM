@@ -1528,7 +1528,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenBookingModal }) => {
           <div className="bg-white border border-[#C5A059]/20 p-6 space-y-4 shadow-sm">
             <h3 className="text-lg font-serif text-[#1A1A1A] font-medium">Block Rooms for Maintenance / Private Booking</h3>
 
-            <form onSubmit={handleCreateBlock} className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs items-end">
+            <form onSubmit={handleCreateBlock} className="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs items-end">
               <div>
                 <label className="block text-[#666666] mb-1 font-medium">Property</label>
                 <select
@@ -1578,6 +1578,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenBookingModal }) => {
                   onChange={(e) => setNewBlockEnd(e.target.value)}
                   className="w-full bg-[#FDFCFB] border border-stone-200 p-2 text-[#1A1A1A]"
                 />
+              </div>
+
+              <div>
+                <label className="block text-[#666666] mb-1 font-medium">Rooms to Block</label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max={roomTypes.find(r => r.id === newBlockRoomId)?.total_rooms || 1}
+                  value={newBlockQty}
+                  onChange={(e) => setNewBlockQty(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full bg-[#FDFCFB] border border-stone-200 p-2 text-[#1A1A1A]"
+                />
+                <p className="text-[10px] text-stone-500 mt-1">
+                  Max: {roomTypes.find(r => r.id === newBlockRoomId)?.total_rooms || 0}
+                </p>
               </div>
 
               <button
