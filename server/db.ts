@@ -1869,6 +1869,14 @@ class DatabaseService {
     return this.data.blocked_rooms;
   }
 
+  // Merge durable PostgreSQL room blocks into the in-memory availability store.
+  // Existing installations may have blocks in PostgreSQL that predate JSON sync.
+  public syncBlockedRoomsFromStore(blocks: BlockedRoom[]): void {
+    const byId = new Map<string, BlockedRoom>();
+    [...(this.data.blocked_rooms || []), ...(blocks || [])].forEach(block => byId.set(block.id, block));
+    this.data.blocked_rooms = [...byId.values()];
+  }
+
   public createBlockedRoom(blk: Omit<BlockedRoom, 'id' | 'created_at'>): BlockedRoom {
     const newBlk: BlockedRoom = {
       ...blk,
