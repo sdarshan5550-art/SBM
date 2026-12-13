@@ -70,6 +70,18 @@ async function startServer() {
   // Initialize Database (production must never silently fall back to JSON storage)
   await initializePostgres();
 
+  // Load every existing PostgreSQL room block into the availability engine.
+  // The admin panel reads PostgreSQL + JSON, but availability historically read JSON only.
+  if (isPostgresAvailable()) {
+    try {
+      const storedBlocks = await postgresGetBlockedRooms();
+      db.syncBlockedRoomsFromStore(storedBlocks as any[]);
+      console.log(`[Inventory] Loaded ${storedBlocks.length} PostgreSQL blocked-room records into public availability.`);
+    } catch (error: any) {
+      throw new Error(`Unable to load blocked-room inventory from PostgreSQL: ${error.message}`);
+    }
+  }
+
   // Channel Manager: Recover any stuck sync jobs from prior server crash or reboot
   const recoveredJobs = db.recoverStuckSyncJobs(5 * 60 * 1000);
   if (recoveredJobs > 0) {
