@@ -1446,11 +1446,21 @@ class DatabaseService {
         const blocks = roomBlocks.filter(blk => blk.start_date <= nightDate && nightDate < blk.end_date);
         const blockedCount = blocks.reduce((sum, blk) => sum + (blk.quantity || 1), 0);
 
+        // Physical rooms marked Maintenance / Blocked in PMS must also be removed
+        // from public inventory. Previously only category-level blocked_rooms records
+        // were counted, so a room marked out-of-order in Physical Room Management
+        // still appeared bookable in the website and concierge.
+        const unavailablePhysicalCount = this.getPhysicalRooms(room.property_code, nightDate).filter(
+          physicalRoom =>
+            (physicalRoom.room_type_id === room.id || physicalRoom.room_code === room.room_code) &&
+            (physicalRoom.status === 'Maintenance' || physicalRoom.status === 'Blocked')
+        ).length;
+
         // Active unexpired inventory holds
         const activeHolds = roomHolds.filter((h: any) => h.check_in <= nightDate && nightDate < h.check_out);
         const holdCount = activeHolds.reduce((sum: number, h: any) => sum + (h.rooms_count || h.roomsCount || 1), 0);
 
-        const occupiedOnNight = bookedCount + blockedCount + holdCount;
+        const occupiedOnNight = bookedCount + blockedCount + unavailablePhysicalCount + holdCount;
         if (occupiedOnNight > maxOccupied) {
           maxOccupied = occupiedOnNight;
         }
