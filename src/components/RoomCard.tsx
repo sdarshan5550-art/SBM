@@ -13,8 +13,11 @@ interface RoomCardProps {
 export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, onSelect }) => {
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   const hasConfiguredPrice = Number(room.price_per_night) > 0;
-  const isAvailable = hasConfiguredPrice && (availabilityResult ? availabilityResult.isAvailable : (room.total_rooms > 0));
-  const availableCount = availabilityResult ? availabilityResult.availableRooms : room.total_rooms;
+  // Without guest-selected dates, do not claim that inventory is available.
+  // The booking flow performs the authoritative date-specific availability check.
+  const isAvailable = hasConfiguredPrice && (availabilityResult ? availabilityResult.isAvailable : true);
+  const availableCount = availabilityResult?.availableRooms ?? 0;
+  const hasDateAvailability = Boolean(availabilityResult);
 
   const isSuperDeluxe = room.room_code === 'super-deluxe' || room.id === 'room-sbm-super-deluxe';
   const isTaxInclusive = room.is_tax_inclusive || isSuperDeluxe;
@@ -112,7 +115,11 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, on
 
           {/* Availability Badge */}
           <div className="absolute top-3 left-3 z-10">
-            {isAvailable ? (
+            {!hasDateAvailability && hasConfiguredPrice ? (
+              <span className="bg-[#1A1A1A]/85 text-white border border-[#C5A059]/40 text-[10px] font-semibold uppercase tracking-widest px-3 py-1 shadow-sm backdrop-blur-sm">
+                Check Dates for Availability
+              </span>
+            ) : isAvailable ? (
               <span className="bg-[#1A1A1A]/85 text-white border border-[#C5A059]/40 text-[10px] font-semibold uppercase tracking-widest px-3 py-1 shadow-sm backdrop-blur-sm flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C5A059] animate-pulse" />
                 {availableCount} Room{availableCount > 1 ? 's' : ''} Available
@@ -137,7 +144,11 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, on
         <div className="md:w-5/12 relative min-h-[220px] md:h-auto overflow-hidden bg-gradient-to-br from-[#1C1C1C] via-[#242424] to-[#141414] p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r border-[#C5A059]/20 shrink-0">
           {/* Availability Badge */}
           <div className="z-10">
-            {isAvailable ? (
+            {!hasDateAvailability && hasConfiguredPrice ? (
+              <span className="bg-[#1A1A1A]/90 text-white border border-[#C5A059]/50 text-[10px] font-semibold uppercase tracking-widest px-3 py-1 w-fit">
+                Check Dates for Availability
+              </span>
+            ) : isAvailable ? (
               <span className="bg-[#1A1A1A]/90 text-white border border-[#C5A059]/50 text-[10px] font-semibold uppercase tracking-widest px-3 py-1 shadow-sm flex items-center gap-1.5 w-fit">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C5A059] animate-pulse" />
                 {availableCount} Room{availableCount > 1 ? 's' : ''} Available
