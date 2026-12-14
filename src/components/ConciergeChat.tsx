@@ -261,9 +261,7 @@ export const ConciergeChat: React.FC<ConciergeChatProps> = ({ onSelectBookingRoo
                                   <strong className="block text-stone-900 font-serif font-medium">{item.roomName}</strong>
                                   <span className="text-[10px] text-stone-500">{item.propertyName}</span>
                                 </div>
-                                <span className="font-bold text-[#C5A059]">
-                                  ₹{item.pricePerNight.toLocaleString('en-IN')}/nt
-                                </span>
+                                {item.isAvailable && Number(item.pricePerNight) > 0 && <span className="font-bold text-[#C5A059]">₹{item.pricePerNight.toLocaleString('en-IN')}/nt</span>}
                               </div>
 
                               <div className="flex items-center justify-between text-[10px] text-stone-600">
