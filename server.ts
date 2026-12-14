@@ -3203,7 +3203,7 @@ ${JSON.stringify(liveAvail, null, 2)}
   app.post('/api/admin/images/upload-file', authenticateAdmin, (req, res) => {
     try {
       const { dataUrl, fileName } = req.body || {};
-      const match = typeof dataUrl === 'string' ? dataUrl.match(/^data:image\\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/) : null;
+      const match = typeof dataUrl === 'string' ? dataUrl.match(/^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/) : null;
       if (!match) return res.status(400).json({ error: 'Only WebP, JPEG and PNG image uploads are supported.' });
       const buffer = Buffer.from(match[2], 'base64');
       if (!buffer.length || buffer.length > 250 * 1024) return res.status(413).json({ error: 'Optimized image must be 250 KB or smaller.' });
