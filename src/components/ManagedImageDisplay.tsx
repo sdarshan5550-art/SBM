@@ -66,6 +66,8 @@ export const ManagedImageDisplay: React.FC<ManagedImageDisplayProps> = ({
     <img
       src={imageSrc}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       className={className}
       onError={() => setHasError(true)}
       referrerPolicy="no-referrer"
