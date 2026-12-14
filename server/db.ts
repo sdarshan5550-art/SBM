@@ -1610,7 +1610,7 @@ class DatabaseService {
       }
       bookingData.discount_amount = couponResult.discountAmount;
       const gstRate = (Number(targetRes.roomType.tax_percent) || 0) / 100;
-      const isTaxInclusive = targetRes.roomType.is_tax_inclusive || targetRes.roomType.room_code === 'super-deluxe';
+      const isTaxInclusive = Boolean(targetRes.roomType.is_tax_inclusive);
       if (isTaxInclusive) {
         bookingData.total_amount = Math.max(0, targetRes.totalAmount - couponResult.discountAmount);
         bookingData.tax_amount = Math.round(
@@ -2366,7 +2366,7 @@ class DatabaseService {
     const pricePerNight = roomType.price_per_night;
     const grossAmount = pricePerNight * nights * roomsCount;
     const gstRate = (Number(roomType.tax_percent) || 0) / 100;
-    const isTaxInclusive = roomType.is_tax_inclusive || roomType.room_code === 'super-deluxe';
+    const isTaxInclusive = Boolean(roomType.is_tax_inclusive);
     const tax = isTaxInclusive
       ? Math.round(grossAmount - (grossAmount / (1 + gstRate)))
       : Math.round(grossAmount * gstRate);
