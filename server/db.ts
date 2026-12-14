@@ -1265,6 +1265,19 @@ class DatabaseService {
           parsed.combined_booking_groups = [];
         }
 
+        // One-time cleanup for the known erroneous ₹72 public tariff.
+        if (!parsed.room_price_72_cleanup_migrated) {
+          for (const roomType of parsed.room_types || []) {
+            if (Number(roomType.price_per_night) === 72) roomType.price_per_night = 0;
+          }
+          for (const physicalRoom of parsed.physical_rooms || []) {
+            if (Number(physicalRoom.price) === 72) physicalRoom.price = 0;
+          }
+          parsed.room_price_72_cleanup_migrated = true;
+          this.saveDataDirect(parsed);
+          console.log('[SBM PRICING] Removed the known erroneous ₹72 tariff; admin can set the correct room rate.');
+        }
+
         // One-time migration: clear only the known historical seed tariffs.
         // Any different value already saved by an admin is retained.
         if (!parsed.room_pricing_admin_only_migrated) {
