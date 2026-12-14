@@ -15,7 +15,7 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, on
   const hasConfiguredPrice = Number(room.price_per_night) > 0;
   // Without guest-selected dates, do not claim that inventory is available.
   // The booking flow performs the authoritative date-specific availability check.
-  const isAvailable = hasConfiguredPrice && (availabilityResult ? availabilityResult.isAvailable : true);
+  const isAvailable = hasConfiguredPrice && Number(room.total_rooms) > 0 && (availabilityResult ? availabilityResult.isAvailable : true);
   const availableCount = availabilityResult?.availableRooms ?? 0;
   const hasDateAvailability = Boolean(availabilityResult);
 
@@ -207,7 +207,7 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, on
               </p>
             </div>
             <div className="text-right shrink-0">
-              {hasConfiguredPrice && (!availabilityResult || availabilityResult.isAvailable) && <div className="text-xl font-serif font-bold text-[#C5A059]">₹{Number(room.price_per_night).toLocaleString('en-IN')}</div>}
+              {hasConfiguredPrice && Number(room.total_rooms) > 0 && (!availabilityResult || availabilityResult.isAvailable) && <div className="text-xl font-serif font-bold text-[#C5A059]">₹{Number(room.price_per_night).toLocaleString('en-IN')}</div>}
               {hasConfiguredPrice && (!availabilityResult || availabilityResult.isAvailable) && <div className="text-[9px] text-[#888888] font-medium uppercase tracking-wider">
                 {Number(room.tax_percent || 0) === 0 ? 'per night' : (isTaxInclusive ? 'per night (inclusive of GST)' : `per night + ${room.tax_percent}% GST`)}
               </div>}
@@ -294,7 +294,7 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, on
         </div>
 
         {/* Pricing Calculation Summary if searching */}
-        {availabilityResult && hasConfiguredPrice && availabilityResult.isAvailable && (
+        {availabilityResult && hasConfiguredPrice && Number(room.total_rooms) > 0 && availabilityResult.isAvailable && (
           <div className="bg-[#FDFCFB] p-3 border border-stone-200 text-xs flex justify-between items-center">
             <div>
               <span className="text-[#666666]">Total for {availabilityResult.nights} Night(s):</span>
