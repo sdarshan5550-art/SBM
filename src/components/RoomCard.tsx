@@ -20,7 +20,7 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, on
   const hasDateAvailability = Boolean(availabilityResult);
 
   const isSuperDeluxe = room.room_code === 'super-deluxe' || room.id === 'room-sbm-super-deluxe';
-  const isTaxInclusive = room.is_tax_inclusive || isSuperDeluxe;
+  const isTaxInclusive = Boolean(room.is_tax_inclusive);
 
   // Availability status helpers for guest-facing presentation (free of admin jargon)
   const getUnavailableBadge = (): string => {
