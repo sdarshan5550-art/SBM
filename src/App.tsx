@@ -51,6 +51,24 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const bookingNumber = params.get('booking_number');
+    const isConfirmed = window.location.pathname === '/booking/confirmed' && params.get('payment_status') === 'success';
+    if (isConfirmed && bookingNumber) {
+      const eventKey = `sbm_booking_conversion_${bookingNumber}`;
+      if (!sessionStorage.getItem(eventKey)) {
+        (window as any).dataLayer = (window as any).dataLayer || [];
+        (window as any).dataLayer.push({
+          event: 'sbm_booking_confirmed',
+          booking_number: bookingNumber,
+          property: 'SBM'
+        });
+        sessionStorage.setItem(eventKey, 'sent');
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     api.getSettings().then((s) => {
       if (s.social_media) {
         setSocialSettings(s.social_media);
