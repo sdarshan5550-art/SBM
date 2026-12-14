@@ -24,7 +24,7 @@ export function sanitizeEnv(val: string | undefined | null): string {
 }
 
 /**
- * Normalizes provider string safely without collapsing Razorpay into PhonePe or vice-versa.
+ * Normalizes only the active property payment gateway providers.
  * If raw is unset, falls back strictly to the specified default provider for that property.
  */
 export function normalizeProvider(
