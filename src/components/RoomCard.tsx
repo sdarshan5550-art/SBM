@@ -207,9 +207,7 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, on
               </p>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-xl font-serif font-bold text-[#C5A059]">
-                {hasConfiguredPrice && (!availabilityResult || availabilityResult.isAvailable) ? `₹${Number(room.price_per_night).toLocaleString('en-IN')}` : ''}
-              </div>
+              {hasConfiguredPrice && (!availabilityResult || availabilityResult.isAvailable) && <div className="text-xl font-serif font-bold text-[#C5A059]">₹{Number(room.price_per_night).toLocaleString('en-IN')}</div>}
               {hasConfiguredPrice && (!availabilityResult || availabilityResult.isAvailable) && <div className="text-[9px] text-[#888888] font-medium uppercase tracking-wider">
                 {isTaxInclusive ? 'per night (inclusive of GST)' : 'per night + GST'}
               </div>}
