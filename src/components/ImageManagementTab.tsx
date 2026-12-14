@@ -29,6 +29,35 @@ import { ManagedImage, GalleryCategory, AboutPageImage } from '../types';
 import { ManagedImageDisplay } from './ManagedImageDisplay';
 import { DEFAULT_PHOTOS } from '../data/mockPhotos';
 
+const optimizeImageToWebP = async (file: File): Promise<{ name: string; size: number; base64: string }> => {
+  const bitmap = await createImageBitmap(file);
+  const maxWidth = 1600;
+  let scale = Math.min(1, maxWidth / bitmap.width);
+  let quality = 0.82;
+  let blob: Blob | null = null;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not process selected image.');
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+    if (blob && blob.size <= 200 * 1024) break;
+    if (quality > 0.5) quality -= 0.08;
+    else scale *= 0.85;
+  }
+  bitmap.close();
+  if (!blob || blob.size > 250 * 1024) throw new Error('Image could not be compressed below 250 KB. Please choose another image.');
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Could not read optimized image.'));
+    reader.readAsDataURL(blob!);
+  });
+  return { name: file.name.replace(/\\.[^.]+$/, '') + '.webp', size: blob.size, base64 };
+};
+
 const GALLERY_CATEGORIES: GalleryCategory[] = [
   'Hotel Exterior',
   'Hotel Entrance',
@@ -308,58 +337,25 @@ export const ImageManagementTab: React.FC = () => {
   };
 
   // Handlers for File Selection
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const fileList: { name: string; size: number; base64: string }[] = [];
-    let oversized = false;
-    const fileArray: File[] = Array.from(files);
-
-    fileArray.forEach(file => {
-      if (file.size > 2 * 1024 * 1024) {
-        oversized = true;
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          fileList.push({
-            name: file.name,
-            size: file.size,
-            base64: event.target.result as string
-          });
-          if (fileList.length === fileArray.length || fileList.length === fileArray.length - (oversized ? 1 : 0)) {
-            setSelectedFiles(prev => [...prev, ...fileList]);
-          }
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-
-    if (oversized) {
-      showNotification('error', 'Some files were skipped because they exceed the 2MB size limit.');
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    try {
+      const optimized = await Promise.all(files.map(optimizeImageToWebP));
+      setSelectedFiles(prev => [...prev, ...optimized]);
+    } catch (err: any) {
+      showNotification('error', err?.message || 'Could not optimize selected images.');
     }
   };
 
-  const handleReplaceFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleReplaceFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      showNotification('error', 'File exceeds the 2MB limit. Please choose a smaller image.');
-      return;
+    try {
+      setReplaceFile(await optimizeImageToWebP(file));
+    } catch (err: any) {
+      showNotification('error', err?.message || 'Could not optimize selected image.');
     }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result) {
-        setReplaceFile({
-          name: file.name,
-          size: file.size,
-          base64: event.target.result as string
-        });
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   // Upload Submission
@@ -385,10 +381,12 @@ export const ImageManagementTab: React.FC = () => {
         targetRoom = 'family';
       }
 
-      // Add base64 files
-      selectedFiles.forEach((file, index) => {
+      // Store compressed WebP files under /uploads; only their small public URLs enter the database.
+      for (let index = 0; index < selectedFiles.length; index++) {
+        const file = selectedFiles[index];
+        const uploaded = await api.uploadManagedImage(token, file.base64, file.name);
         itemsToUpload.push({
-          imageUrl: file.base64,
+          imageUrl: uploaded.url,
           title: uploadTitle || file.name.replace(/\.[^/.]+$/, ''),
           description: uploadDescription,
           category: targetCat,
@@ -397,7 +395,7 @@ export const ImageManagementTab: React.FC = () => {
           isPrimaryCover: uploadIsPrimary && index === 0,
           isMainForRoom: uploadIsPrimary && index === 0
         });
-      });
+      }
 
       // Add direct URL if provided
       if (uploadUrlInput.trim()) {
@@ -453,7 +451,7 @@ export const ImageManagementTab: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      const newImageUrl = replaceFile ? replaceFile.base64 : replaceUrlInput.trim() || replacingImage.imageUrl;
+      const newImageUrl = replaceFile ? (await api.uploadManagedImage(token, replaceFile.base64, replaceFile.name)).url : replaceUrlInput.trim() || replacingImage.imageUrl;
 
       await api.updateImage(token, replacingImage.id, {
         imageUrl: newImageUrl,
