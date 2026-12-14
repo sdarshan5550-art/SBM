@@ -228,7 +228,7 @@ export interface Booking {
   bank_account_name?: string;
 }
 
-export type PaymentGatewayProviderType = 'easebuzz' | 'phonepe' | 'razorpay' | 'cashfree' | 'stripe';
+export type PaymentGatewayProviderType = 'easebuzz' | 'phonepe' | 'cashfree' | 'stripe';
 
 export interface PropertyGatewayConfig {
   property_code: PropertyCode;
