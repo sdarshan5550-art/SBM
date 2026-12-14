@@ -139,7 +139,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFCFB] text-[#1A1A1A] font-sans flex flex-col selection:bg-[#C5A059] selection:text-white">
+    <div className="min-h-screen bg-[#FDFCFB] text-[#1A1A1A] font-sans flex flex-col pb-14 lg:pb-0 selection:bg-[#C5A059] selection:text-white">
       {/* Navigation Header */}
       <Navbar
         currentTab={currentTab}
