@@ -655,6 +655,11 @@ export const api = {
     if (filters?.propertyId) params.set('propertyId', filters.propertyId);
     return request<ManagedImage[]>(`/api/admin/images?${params.toString()}`);
   },
+  uploadManagedImage: (token: string, dataUrl: string, fileName: string) =>
+    request<{ url: string }>('/api/admin/images/upload-file', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl, fileName })
+    }),
   addImage: (token: string, imageData: Partial<ManagedImage> | { images: Partial<ManagedImage>[] }) =>
     request<ManagedImage | ManagedImage[]>('/api/admin/images', {
       method: 'POST',
