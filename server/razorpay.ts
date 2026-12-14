@@ -11,8 +11,7 @@ import crypto from 'crypto';
  */
 
 // Default active Razorpay Test Credentials provided for SBM Hotel
-export const DEFAULT_TEST_KEY_ID = 'rzp_test_TRDGuSUIMqEArq';
-export const DEFAULT_TEST_KEY_SECRET = 'pTQbfu4fvI9VVAUPPx16ROLE';
+// No Razorpay credentials are stored or defaulted in source code.
 
 // Helper to sanitize environment variables (removes quotes, trailing/leading spaces, newlines)
 export function sanitizeEnv(val: string | undefined | null): string {
@@ -34,14 +33,9 @@ export function getRazorpayServerConfig(): RazorpayGatewayConfig {
   let envKeySecret = sanitizeEnv(process.env.RAZORPAY_KEY_SECRET);
   const webhook_secret = sanitizeEnv(process.env.RAZORPAY_WEBHOOK_SECRET);
 
-  // If environment contains the old deactivated key or is empty, use the new active credentials
-  const DEACTIVATED_OLD_KEYS = ['rzp_test_TOXqdFl9d0XqVd', 'rzp_test_sbmhotel2026'];
-  if (!envKeyId || DEACTIVATED_OLD_KEYS.includes(envKeyId)) {
-    envKeyId = DEFAULT_TEST_KEY_ID;
-    envKeySecret = DEFAULT_TEST_KEY_SECRET;
-  } else if (!envKeySecret && envKeyId === DEFAULT_TEST_KEY_ID) {
-    envKeySecret = DEFAULT_TEST_KEY_SECRET;
-  }
+  // Razorpay is retired for SBM. Never fall back to embedded or legacy credentials.
+  envKeyId = '';
+  envKeySecret = '';
 
   const key_id = envKeyId;
   const key_secret = envKeySecret;
