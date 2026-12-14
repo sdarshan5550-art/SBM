@@ -14,7 +14,6 @@ import {
 } from './types';
 import { EasebuzzAdapter } from './adapters/easebuzzAdapter';
 import { PhonePeAdapter } from './adapters/phonepeAdapter';
-import { RazorpayAdapter } from './adapters/razorpayAdapter';
 import { CashfreeAdapter } from './adapters/cashfreeAdapter';
 import { StripeAdapter } from './adapters/stripeAdapter';
 import { db } from '../../db';
@@ -36,7 +35,6 @@ export function normalizeProvider(
   const lower = raw.toLowerCase().trim();
   if (lower === 'easebuzz' || lower.includes('easebuzz')) return 'easebuzz';
   if (lower === 'phonepe' || lower.includes('phonepe')) return 'phonepe';
-  if (lower === 'razorpay' || lower.includes('razorpay')) return 'razorpay';
   if (lower === 'cashfree' || lower.includes('cashfree')) return 'cashfree';
   if (lower === 'stripe' || lower.includes('stripe')) return 'stripe';
   return defaultProvider;
@@ -48,7 +46,6 @@ export class PaymentGatewayRegistry {
   constructor() {
     this.registerAdapter(new EasebuzzAdapter());
     this.registerAdapter(new PhonePeAdapter());
-    this.registerAdapter(new RazorpayAdapter());
     this.registerAdapter(new CashfreeAdapter());
     this.registerAdapter(new StripeAdapter());
   }
