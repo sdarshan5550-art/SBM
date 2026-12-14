@@ -3207,6 +3207,25 @@ ${JSON.stringify(liveAvail, null, 2)}
     }
   });
 
+  app.post('/api/admin/images/upload-file', authenticateAdmin, (req, res) => {
+    try {
+      const { dataUrl, fileName } = req.body || {};
+      const match = typeof dataUrl === 'string' ? dataUrl.match(/^data:image\\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/) : null;
+      if (!match) return res.status(400).json({ error: 'Only WebP, JPEG and PNG image uploads are supported.' });
+      const buffer = Buffer.from(match[2], 'base64');
+      if (!buffer.length || buffer.length > 250 * 1024) return res.status(413).json({ error: 'Optimized image must be 250 KB or smaller.' });
+      const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+      fs.mkdirSync(uploadDir, { recursive: true });
+      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+      const safeName = String(fileName || 'sbm-image').replace(/[^a-zA-Z0-9-_]/g, '-').slice(0, 40);
+      const storedName = `${Date.now()}-${crypto.randomBytes(5).toString('hex')}-${safeName}.${ext}`;
+      fs.writeFileSync(path.join(uploadDir, storedName), buffer, { flag: 'wx' });
+      res.status(201).json({ url: `/uploads/${storedName}` });
+    } catch (err: any) {
+      res.status(400).json({ error: err.message || 'Image upload failed.' });
+    }
+  });
+
   app.post('/api/admin/images', authenticateAdmin, (req, res) => {
     try {
       const body = req.body;
@@ -4491,6 +4510,7 @@ ${JSON.stringify(liveAvail, null, 2)}
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads'), { maxAge: '1y', immutable: true }));
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
