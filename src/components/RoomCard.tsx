@@ -196,7 +196,7 @@ export const RoomCard: React.FC<RoomCardProps> = ({ room, availabilityResult, on
                 <h3 className="text-xl font-serif text-[#1A1A1A] group-hover:text-[#C5A059] transition-colors font-medium">
                   {room.name}
                 </h3>
-                {isTaxInclusive && (
+                {isTaxInclusive && Number(room.tax_percent || 0) > 0 && (
                   <span className="text-[10px] font-semibold px-2 py-0.5 bg-[#C5A059]/15 text-[#8C6D23] border border-[#C5A059]/30 rounded-xs">
                     Incl. GST
                   </span>
