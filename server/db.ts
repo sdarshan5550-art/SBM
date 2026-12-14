@@ -2486,7 +2486,7 @@ class DatabaseService {
       outstanding_amount: totalAmount,
       payment_status: initialPaymentStatus,
       booking_status: 'Confirmed',
-      payment_method: input.payment_method || (input.source === 'WALK_IN' ? 'CASH' : 'online_razorpay'),
+      payment_method: input.payment_method || (input.source === 'WALK_IN' ? 'CASH' : 'ONLINE'),
       special_request: input.special_request || '',
       internal_notes: input.internal_notes || '',
       created_by: input.created_by || 'Front Desk',
