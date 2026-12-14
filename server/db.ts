@@ -377,7 +377,6 @@ function getInitialData(): DatabaseData {
       hold_pending_inventory: true,
       cancellation_policy: 'Full refund if cancelled 48 hours before check-in. 50% refund within 24-48 hours. No refund for same-day cancellation or no-show.',
       payment_gateway_mode: 'test',
-      razorpay_key_id: '',
       currency: 'INR',
       social_media: defaultSocialMediaSettings
     },
@@ -3105,7 +3104,6 @@ class DatabaseService {
         hold_pending_inventory: true,
         cancellation_policy: 'Full refund if cancelled 48 hours before check-in.',
         payment_gateway_mode: 'test',
-        razorpay_key_id: '',
         currency: 'INR',
         social_media: defaultSocialMediaSettings
       };
