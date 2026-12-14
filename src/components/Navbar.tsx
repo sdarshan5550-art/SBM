@@ -69,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab, onOpe
             </span>
             <span className="flex items-center gap-1.5 hover:text-[#C5A059] transition-colors">
               <Phone className="w-3.5 h-3.5 text-[#C5A059]" />
-              SBM Hotel: +91 99835 67921, +91 98285 23333 | SBM 2 Guest House: +91 98285 00845, +91 98285 00855
+              <a href="tel:+919983567921" className="hover:text-[#C5A059]">SBM Hotel: +91 99835 67921</a>, <a href="tel:+919828523333" className="hover:text-[#C5A059]">+91 98285 23333</a> | <a href="tel:+919828500845" className="hover:text-[#C5A059]">SBM 2 Guest House: +91 98285 00845</a>, <a href="tel:+919828500855" className="hover:text-[#C5A059]">+91 98285 00855</a>
             </span>
           </div>
           
@@ -279,6 +279,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, setCurrentTab, onOpe
           )}
         </div>
       )}
+      <div className="fixed bottom-0 inset-x-0 z-50 grid grid-cols-3 border-t border-[#C5A059]/30 bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.12)] lg:hidden">
+        <a href="tel:+919983567921" className="flex items-center justify-center gap-2 py-3 text-xs font-bold text-[#1A1A1A]"><Phone className="h-4 w-4 text-[#C5A059]" />Call</a>
+        <a href="https://wa.me/919983567921" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 border-x border-stone-200 py-3 text-xs font-bold text-[#1A1A1A]">WhatsApp</a>
+        <button onClick={onOpenBookingModal} className="flex items-center justify-center gap-2 bg-[#1A1A1A] py-3 text-xs font-bold text-white"><CalendarCheck className="h-4 w-4 text-[#C5A059]" />Book</button>
+      </div>
     </header>
   );
 };
