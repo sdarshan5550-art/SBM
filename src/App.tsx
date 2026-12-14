@@ -15,31 +15,33 @@ import { RoomAvailabilityResult, Booking, PropertyCode, RoomCategoryCode, Social
 import { api } from './lib/api';
 import { Phone, Mail, MapPin, Calendar, HeartHandshake, Instagram, Facebook } from 'lucide-react';
 
-const getInitialTab = () => {
-  const path = window.location.pathname.toLowerCase();
-  if (path === '/decn' || path === '/decn/' || path.endsWith('/decn')) {
-    return 'admin';
-  }
-  if (path.includes('manage-booking') || window.location.search.includes('booking_number')) {
-    return 'manage-booking';
-  }
-  return 'home';
+const getRouteFromLocation = () => {
+  const path = window.location.pathname.toLowerCase().replace(/\\/+$/, '') || '/';
+  if (path === '/decn' || path === '/admin') return { tab: 'admin' };
+  if (path === '/rooms') return { tab: 'rooms' };
+  if (path === '/sbm-hotel') return { tab: 'properties', code: 'sbm-hotel' };
+  if (path === '/sbm-2-guest-house') return { tab: 'properties', code: 'sbm-guest-house' };
+  if (path === '/about') return { tab: 'about' };
+  if (path === '/contact') return { tab: 'contact' };
+  if (path === '/booking/confirmed' || path === '/manage-booking' || window.location.search.includes('booking_number')) return { tab: 'manage-booking' };
+  if (path === '/my-account') return { tab: 'my-account' };
+  if (path === '/policies') return { tab: 'policies' };
+  return { tab: 'home' };
 };
+
+const getInitialTab = () => getRouteFromLocation().tab;
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<string>(getInitialTab);
-  const [propertyCodeParam, setPropertyCodeParam] = useState<string | undefined>(undefined);
+  const [propertyCodeParam, setPropertyCodeParam] = useState<string | undefined>(() => getRouteFromLocation().code);
   const [policyTabParam, setPolicyTabParam] = useState<PolicyTabKey>('terms');
   const [socialSettings, setSocialSettings] = useState<SocialMediaSettings | null>(null);
 
   useEffect(() => {
     const handleLocationChange = () => {
-      const path = window.location.pathname.toLowerCase();
-      if (path === '/decn' || path === '/decn/' || path.endsWith('/decn')) {
-        setCurrentTab('admin');
-      } else if (path.includes('manage-booking') || window.location.search.includes('booking_number')) {
-        setCurrentTab('manage-booking');
-      }
+      const route = getRouteFromLocation();
+      setCurrentTab(route.tab);
+      setPropertyCodeParam(route.code);
     };
 
     handleLocationChange();
@@ -92,14 +94,20 @@ export default function App() {
     } else if (page === 'policies') {
       setPolicyTabParam('terms');
     }
-    if (page === 'admin') {
-      if (window.location.pathname !== '/decn') {
-        window.history.pushState({}, '', '/decn');
-      }
-    } else {
-      if (window.location.pathname === '/decn' || window.location.pathname.endsWith('/decn') || window.location.pathname === '/admin') {
-        window.history.pushState({}, '', '/');
-      }
+    const routePaths: Record<string, string> = {
+      home: '/',
+      rooms: '/rooms',
+      properties: params?.code === 'sbm-guest-house' ? '/sbm-2-guest-house' : '/sbm-hotel',
+      about: '/about',
+      contact: '/contact',
+      'manage-booking': '/manage-booking',
+      'my-account': '/my-account',
+      policies: '/policies',
+      admin: '/decn'
+    };
+    const nextPath = routePaths[page] || '/';
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
