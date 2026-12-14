@@ -594,7 +594,7 @@ async function startServer() {
       try {
         const host = req.get('host') || 'sbmhotel.com';
         const protocol = req.protocol || 'https';
-        const dynamicReturnUrl = `${protocol}://${host}/manage-booking?booking_number=${booking.booking_number}`;
+        const dynamicReturnUrl = `${protocol}://${host}/booking/confirmed?booking_number=${booking.booking_number}`;
 
         orderResult = await paymentGatewayRegistry.createOrderForProperty(property.code, {
           amountInPaise,
@@ -844,7 +844,7 @@ async function startServer() {
         // Create Order Strictly Through This Property's Gateway
         const host = req.get('host') || 'sbmhotel.com';
         const protocol = req.protocol || 'https';
-        const dynamicReturnUrl = `${protocol}://${host}/manage-booking?booking_number=${childBooking.booking_number}`;
+        const dynamicReturnUrl = `${protocol}://${host}/booking/confirmed?booking_number=${childBooking.booking_number}`;
 
         const orderResult = await paymentGatewayRegistry.createOrderForProperty(property.code, {
           amountInPaise: propPaise,
@@ -1499,7 +1499,7 @@ async function startServer() {
       // 2. Strict property check: Easebuzz is exclusively for SBM Hotel (sbm-hotel)
       if (booking.property_code !== 'sbm-hotel') {
         console.error(`[Easebuzz Callback Security] Property mismatch: Booking ${booking.booking_number} belongs to ${booking.property_code}, not sbm-hotel!`);
-        return res.redirect(`${appUrl}/manage-booking?booking_number=${booking.booking_number}&payment_status=failed&error=Property+mismatch`);
+        return res.redirect(`${appUrl}/booking/confirmed?booking_number=${booking.booking_number}&payment_status=failed&error=Property+mismatch`);
       }
 
       // 3. Verify response hash with SBM1 Merchant Salt
@@ -1519,7 +1519,7 @@ async function startServer() {
             error_description: 'Callback signature hash mismatch'
           });
         }
-        return res.redirect(`${appUrl}/manage-booking?booking_number=${booking.booking_number}&payment_status=failed&error=Invalid+hash`);
+        return res.redirect(`${appUrl}/booking/confirmed?booking_number=${booking.booking_number}&payment_status=failed&error=Invalid+hash`);
       }
 
       // A browser return is untrusted until Easebuzz confirms the transaction
@@ -1533,7 +1533,7 @@ async function startServer() {
 
       if (!verification.isValid || verification.status !== 'SUCCESS' || verification.order_id !== txnid) {
         console.warn(`[Easebuzz Callback] Server-side verification rejected txnid=${txnid}: ${verification.error || verification.status}`);
-        return res.redirect(`${appUrl}/manage-booking?booking_number=${booking.booking_number}&payment_status=failed&error=Payment+verification+failed`);
+        return res.redirect(`${appUrl}/booking/confirmed?booking_number=${booking.booking_number}&payment_status=failed&error=Payment+verification+failed`);
       }
 
       const parsedAmount = typeof verification.amount === 'number' ? verification.amount : undefined;
@@ -1554,10 +1554,10 @@ async function startServer() {
 
       if (!finalizeResult.success && !finalizeResult.isDuplicate) {
         console.error(`[Easebuzz Callback Finalize Error] ${finalizeResult.error}`);
-        return res.redirect(`${appUrl}/manage-booking?booking_number=${booking.booking_number}&payment_status=failed&error=${encodeURIComponent(finalizeResult.error || 'Payment failed')}`);
+        return res.redirect(`${appUrl}/booking/confirmed?booking_number=${booking.booking_number}&payment_status=failed&error=${encodeURIComponent(finalizeResult.error || 'Payment failed')}`);
       }
 
-      return res.redirect(`${appUrl}/manage-booking?booking_number=${booking.booking_number}&payment_status=success`);
+      return res.redirect(`${appUrl}/booking/confirmed?booking_number=${booking.booking_number}&payment_status=success`);
     } catch (err: any) {
       console.error('[Easebuzz Callback Exception]', err);
       const appUrl = process.env.APP_URL || 'https://sbmhotel.com';
