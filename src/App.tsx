@@ -20,6 +20,7 @@ const getRouteFromLocation = () => {
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (path === '/decn' || path === '/admin') return { tab: 'admin' };
   if (path === '/rooms') return { tab: 'rooms' };
+  if (path === '/booking') return { tab: 'home' };
   if (path === '/sbm-hotel') return { tab: 'properties', code: 'sbm-hotel' };
   if (path === '/sbm-2-guest-house') return { tab: 'properties', code: 'sbm-guest-house' };
   if (path === '/about') return { tab: 'about' };
@@ -116,6 +117,7 @@ export default function App() {
     const routePaths: Record<string, string> = {
       home: '/',
       rooms: '/rooms',
+      booking: '/booking',
       properties: params?.code === 'sbm-guest-house' ? '/sbm-2-guest-house' : '/sbm-hotel',
       about: '/about',
       contact: '/contact',
@@ -140,6 +142,7 @@ export default function App() {
   };
 
   const handleOpenQuickBookingModal = () => {
+    if (window.location.pathname !== '/booking') window.history.pushState({}, '', '/booking');
     // If no search result is selected yet, create a default lookup or scroll to search
     if (!selectedAvailResult) {
       const el = document.getElementById('booking-widget-container');
