@@ -1053,7 +1053,7 @@ class DatabaseService {
     const uploadDir = path.resolve(process.cwd(), 'public', 'uploads');
     const migrateUrl = (value: string, label: string): string => {
       if (typeof value !== 'string') return value;
-      const match = value.match(/^data:image\\/(webp|jpeg|jpg|png);base64,([A-Za-z0-9+/=]+)$/);
+      const match = value.match(/^data:image\/(webp|jpeg|jpg|png);base64,([A-Za-z0-9+/=]+)$/);
       if (!match) return value;
       fs.mkdirSync(uploadDir, { recursive: true });
       const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
