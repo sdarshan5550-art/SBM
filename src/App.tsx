@@ -10,6 +10,7 @@ import { MyAccountPage } from './pages/MyAccountPage';
 import { PoliciesPage, PolicyTabKey } from './pages/PoliciesPage';
 import { AdminPage } from './pages/AdminPage';
 import { ConciergeChat } from './components/ConciergeChat';
+import { CookieConsent } from './components/CookieConsent';
 import { BookingFlowModal } from './components/BookingFlowModal';
 import { RoomAvailabilityResult, Booking, PropertyCode, RoomCategoryCode, SocialMediaSettings } from './types';
 import { api } from './lib/api';
@@ -234,6 +235,8 @@ export default function App() {
           }}
         />
       )}
+
+      {currentTab !== 'admin' && <CookieConsent />}
 
       {/* Footer (Hidden on Admin tab) */}
       {currentTab !== 'admin' && (
