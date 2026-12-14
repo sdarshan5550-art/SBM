@@ -82,7 +82,7 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({ onOpenBookingModal }) => {
                 Deluxe Room
               </div>
               <div className="text-sm font-serif font-bold text-[#C5A059]">
-                {Number(deluxeRoom?.price_per_night) > 0 ? `₹${Number(deluxeRoom?.price_per_night).toLocaleString('en-IN')}` : ''} {Number(deluxeRoom?.price_per_night) > 0 && <span className="text-[10px] text-stone-500 font-sans font-normal">/ night{Number(deluxeRoom?.tax_percent || 0) > 0 ? ` + ${deluxeRoom?.tax_percent}% GST` : ''}</span>}
+                {Number(deluxeRoom?.price_per_night) > 0 && Number(deluxeRoom?.total_rooms) > 0 ? `₹${Number(deluxeRoom?.price_per_night).toLocaleString('en-IN')}` : ''} {Number(deluxeRoom?.price_per_night) > 0 && Number(deluxeRoom?.total_rooms) > 0 && <span className="text-[10px] text-stone-500 font-sans font-normal">/ night{Number(deluxeRoom?.tax_percent || 0) > 0 ? ` + ${deluxeRoom?.tax_percent}% GST` : ''}</span>}
               </div>
               <p className="text-[#666666] leading-relaxed pt-1">
                 Ideal for couples, solitary pilgrims, or business travelers seeking a comfortable and serene stay near Sri Salasar Balaji Temple.
@@ -119,7 +119,7 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({ onOpenBookingModal }) => {
                 Super Deluxe Room
               </div>
               <div className="text-sm font-serif font-bold text-[#C5A059]">
-                {Number(superDeluxeRoom?.price_per_night) > 0 ? `₹${Number(superDeluxeRoom?.price_per_night).toLocaleString('en-IN')}` : ''} {Number(superDeluxeRoom?.price_per_night) > 0 && <span className="text-[10px] text-stone-500 font-sans font-normal">/ night{Number(superDeluxeRoom?.tax_percent || 0) > 0 ? (superDeluxeRoom?.is_tax_inclusive ? ' (GST included)' : ` + ${superDeluxeRoom?.tax_percent}% GST`) : ''}</span>}
+                {Number(superDeluxeRoom?.price_per_night) > 0 && Number(superDeluxeRoom?.total_rooms) > 0 ? `₹${Number(superDeluxeRoom?.price_per_night).toLocaleString('en-IN')}` : ''} {Number(superDeluxeRoom?.price_per_night) > 0 && Number(superDeluxeRoom?.total_rooms) > 0 && <span className="text-[10px] text-stone-500 font-sans font-normal">/ night{Number(superDeluxeRoom?.tax_percent || 0) > 0 ? (superDeluxeRoom?.is_tax_inclusive ? ' (GST included)' : ` + ${superDeluxeRoom?.tax_percent}% GST`) : ''}</span>}
               </div>
               <p className="text-[#666666] leading-relaxed pt-1">
                 Spacious room featuring 1 King Size Bed, dedicated in-room tea facilities, and refreshing bathroom amenities.
@@ -169,7 +169,7 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({ onOpenBookingModal }) => {
                 Family Suite
               </div>
               <div className="text-sm font-serif font-bold text-[#C5A059]">
-                {Number(familyRoom?.price_per_night) > 0 ? `₹${Number(familyRoom?.price_per_night).toLocaleString('en-IN')}` : ''} {Number(familyRoom?.price_per_night) > 0 && <span className="text-[10px] text-stone-500 font-sans font-normal">/ night{Number(familyRoom?.tax_percent || 0) > 0 ? ` + ${familyRoom?.tax_percent}% GST` : ''}</span>}
+                {Number(familyRoom?.price_per_night) > 0 && Number(familyRoom?.total_rooms) > 0 ? `₹${Number(familyRoom?.price_per_night).toLocaleString('en-IN')}` : ''} {Number(familyRoom?.price_per_night) > 0 && Number(familyRoom?.total_rooms) > 0 && <span className="text-[10px] text-stone-500 font-sans font-normal">/ night{Number(familyRoom?.tax_percent || 0) > 0 ? ` + ${familyRoom?.tax_percent}% GST` : ''}</span>}
               </div>
               <p className="text-[#666666] leading-relaxed pt-1">
                 Spacious layout designed for larger families, parents with children, or pilgrim groups traveling together to Salasar.
