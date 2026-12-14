@@ -550,7 +550,6 @@ export interface HotelSettings {
   hold_pending_inventory: boolean;
   cancellation_policy: string;
   payment_gateway_mode: 'test' | 'live';
-  razorpay_key_id: string;
   currency: string;
   social_media?: SocialMediaSettings;
 }
