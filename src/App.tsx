@@ -40,6 +40,14 @@ export default function App() {
   const [socialSettings, setSocialSettings] = useState<SocialMediaSettings | null>(null);
 
   useEffect(() => {
+    if (window.location.pathname === '/booking') {
+      window.requestAnimationFrame(() => {
+        document.getElementById('booking-widget-container')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  }, []);
+
+  useEffect(() => {
     const handleLocationChange = () => {
       const route = getRouteFromLocation();
       setCurrentTab(route.tab);
