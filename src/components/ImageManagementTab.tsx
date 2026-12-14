@@ -164,39 +164,26 @@ export const ImageManagementTab: React.FC = () => {
     setAboutUrlInput('');
   };
 
-  const handleAboutFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAboutFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (!file.type.match(/^image\/(jpeg|png|webp|jpg)$/i)) {
       showNotification('error', 'Please select a valid image file (JPG, PNG, WEBP).');
       return;
     }
-
-    if (file.size > 10 * 1024 * 1024) {
-      showNotification('error', 'Image size exceeds 10MB limit.');
-      return;
+    try {
+      setAboutFile(await optimizeImageToWebP(file));
+      setAboutUrlInput('');
+    } catch (err: any) {
+      showNotification('error', err?.message || 'Could not optimize selected image.');
     }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAboutFile({
-          name: file.name,
-          size: file.size,
-          base64: reader.result
-        });
-        setAboutUrlInput('');
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleAboutImageSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!aboutModalProperty) return;
 
-    const imageUrlToSave = aboutFile ? aboutFile.base64 : aboutUrlInput.trim();
+    const imageUrlToSave = aboutFile ? (await api.uploadManagedImage(token, aboutFile.base64, aboutFile.name)).url : aboutUrlInput.trim();
     if (!imageUrlToSave) {
       showNotification('error', 'Please select an image file (JPG, PNG, WEBP) or enter a valid URL.');
       return;
