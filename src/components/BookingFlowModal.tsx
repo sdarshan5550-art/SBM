@@ -589,7 +589,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
 
                 {/* Price Breakdown */}
                 {(() => {
-                  const isTaxInclusive = selectedResult.roomType.is_tax_inclusive || selectedResult.roomType.room_code === 'super-deluxe';
+                  const isTaxInclusive = Boolean(selectedResult.roomType.is_tax_inclusive);
                   return (
                     <div className="bg-[#FDFCFB] p-4 border border-stone-200 space-y-2 text-xs">
                       <h4 className="font-bold text-[#C5A059] uppercase tracking-[0.2em] text-[10px] mb-2">Price Breakdown</h4>
