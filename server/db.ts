@@ -1042,10 +1042,61 @@ class DatabaseService {
 
   constructor() {
     this.data = this.loadData();
+    this.migrateBase64ImagesToStaticFiles();
     this.ensureSBM2Inventory();
     this.syncRoomTypeImages();
     this.syncPropertyImages();
     this.syncRoomCounts();
+  }
+
+  // Move legacy embedded base64 photos to static files so public API responses contain URLs, not image payloads.
+  private migrateBase64ImagesToStaticFiles(): void {
+    const uploadDir = path.resolve(process.cwd(), 'public', 'uploads');
+    const migrateUrl = (value: string, label: string): string => {
+      if (typeof value !== 'string') return value;
+      const match = value.match(/^data:image\\/(webp|jpeg|jpg|png);base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) return value;
+      fs.mkdirSync(uploadDir, { recursive: true });
+      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+      const filename = `legacy-${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${label.replace(/[^a-z0-9]/gi, '').slice(0, 12)}.${ext}`;
+      fs.writeFileSync(path.join(uploadDir, filename), Buffer.from(match[2], 'base64'), { flag: 'wx' });
+      return `/uploads/${filename}`;
+    };
+    let changed = false;
+    for (const image of this.data.managed_images || []) {
+      if (image.imageUrl?.startsWith('data:image/')) {
+        image.imageUrl = migrateUrl(image.imageUrl, image.id);
+        changed = true;
+      }
+    }
+    for (const room of this.data.room_types || []) {
+      if (Array.isArray(room.images)) {
+        room.images = room.images.map((url, index) => {
+          const next = migrateUrl(url, `${room.id}-${index}`);
+          if (next !== url) changed = true;
+          return next;
+        });
+      }
+    }
+    for (const property of this.data.properties || []) {
+      if (Array.isArray(property.images)) {
+        property.images = property.images.map((url, index) => {
+          const next = migrateUrl(url, `${property.code}-${index}`);
+          if (next !== url) changed = true;
+          return next;
+        });
+      }
+    }
+    for (const aboutImage of this.data.about_page_images || []) {
+      if (aboutImage.image_url?.startsWith('data:image/')) {
+        aboutImage.image_url = migrateUrl(aboutImage.image_url, aboutImage.id || 'about');
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.save();
+      console.log('[Images] Migrated embedded base64 images to static /uploads files.');
+    }
   }
 
   // One-time idempotent seed. Old rooms are deactivated, not deleted, to retain booking history.
