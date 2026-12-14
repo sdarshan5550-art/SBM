@@ -1668,7 +1668,6 @@ async function startServer() {
       }
 
       const signature =
-        (req.headers['x-razorpay-signature'] as string) ||
         (req.headers['x-verify'] as string) ||
         (req.headers['stripe-signature'] as string) ||
         '';
