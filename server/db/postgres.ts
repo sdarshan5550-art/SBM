@@ -373,7 +373,7 @@ if (!fs.existsSync(jsonPath)) return;
         s.hold_pending_inventory ?? true,
         s.cancellation_policy || '',
         s.payment_gateway_mode || 'test',
-        s.razorpay_key_id || '',
+        '',
         s.currency || 'INR',
         JSON.stringify(sm)
       ]);
