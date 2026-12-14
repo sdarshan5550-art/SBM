@@ -497,8 +497,8 @@ async function startServer() {
       let taxAmount: number;
       let totalAmount: number;
 
-      const gstPercent = Number(db.getSettings().gst_percent ?? 0);
-      const isInclusive = matchedResult.roomType.is_tax_inclusive || matchedResult.roomType.room_code === 'super-deluxe';
+      const gstPercent = Number(matchedResult.roomType.tax_percent ?? 0);
+      const isInclusive = Boolean(matchedResult.roomType.is_tax_inclusive);
 
       if (isInclusive) {
         totalAmount = Math.max(0, subtotal - discountAmount);
