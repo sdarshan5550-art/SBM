@@ -17,7 +17,7 @@ import { api } from './lib/api';
 import { Phone, Mail, MapPin, Calendar, HeartHandshake, Instagram, Facebook } from 'lucide-react';
 
 const getRouteFromLocation = () => {
-  const path = window.location.pathname.toLowerCase().replace(/\\/+$/, '') || '/';
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (path === '/decn' || path === '/admin') return { tab: 'admin' };
   if (path === '/rooms') return { tab: 'rooms' };
   if (path === '/sbm-hotel') return { tab: 'properties', code: 'sbm-hotel' };
