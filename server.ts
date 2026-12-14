@@ -38,13 +38,6 @@ import { channelService } from './server/services/channelService';
 import { channelManagerService } from './server/services/channelManagerService';
 import { emailService, logEmailStartupDiagnostics } from './server/services/emailService';
 import { bhashSmsService, normalizePhoneNumber } from './server/services/whatsappService';
-import {
-  getRazorpayServerConfig,
-  logRazorpayStartupDiagnostics,
-  createRazorpayOrder,
-  verifyRazorpaySignature,
-  verifyRazorpayWebhookSignature
-} from './server/razorpay';
 import { paymentGatewayRegistry } from './server/services/payments/paymentGatewayRegistry';
 import { EasebuzzAdapter } from './server/services/payments/adapters/easebuzzAdapter';
 import { PropertyCode, PaymentTransactionRecord, CombinedBookingGroup, PaymentGatewayProviderType } from './src/types';
@@ -4520,7 +4513,6 @@ ${JSON.stringify(liveAvail, null, 2)}
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
     paymentGatewayRegistry.logStartupDiagnostics();
-    logRazorpayStartupDiagnostics();
     logEmailStartupDiagnostics();
   });
 }
