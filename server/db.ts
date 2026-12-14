@@ -1513,7 +1513,7 @@ class DatabaseService {
 
       // GST is configured per property room category.
       const gstRate = (Number(room.tax_percent) || 0) / 100;
-      if (room.is_tax_inclusive || room.room_code === 'super-deluxe') {
+      if (room.is_tax_inclusive) {
         // Tariff is inclusive of GST
         totalAmount = room.price_per_night * nights * (query.rooms || 1);
         taxAmount = Math.round(totalAmount - (totalAmount / (1 + gstRate)));
