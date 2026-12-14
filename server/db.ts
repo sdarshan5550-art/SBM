@@ -1265,6 +1265,13 @@ class DatabaseService {
           parsed.combined_booking_groups = [];
         }
 
+        // Strip the retired Razorpay key from persisted legacy JSON settings.
+        if (parsed.settings && (parsed.settings as any).razorpay_key_id) {
+          delete (parsed.settings as any).razorpay_key_id;
+          this.saveDataDirect(parsed);
+          console.log('[Payments] Removed legacy Razorpay key from persisted settings.');
+        }
+
         // One-time cleanup for the known erroneous ₹72 public tariff.
         if (!parsed.room_price_72_cleanup_migrated) {
           for (const roomType of parsed.room_types || []) {
