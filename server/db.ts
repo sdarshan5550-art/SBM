@@ -109,6 +109,7 @@ interface DatabaseData {
   payment_transactions?: PaymentTransactionRecord[];
   combined_booking_groups?: CombinedBookingGroup[];
   room_pricing_admin_only_migrated?: boolean;
+  room_price_72_cleanup_migrated?: boolean;
 }
 
 const currentFilename = typeof __filename !== "undefined" ? __filename : fileURLToPath(import.meta.url);
