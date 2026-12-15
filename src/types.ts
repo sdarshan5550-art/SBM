@@ -508,6 +508,8 @@ export interface BlockedRoom {
   property_code: PropertyCode;
   room_type_id: string;
   room_code: RoomCategoryCode;
+  room_id?: string; // Specific physical room; omitted for category-wide blocks
+  room_number?: string;
   start_date: string; // YYYY-MM-DD
   end_date: string; // YYYY-MM-DD (exclusive)
   end_date_inclusive?: boolean; // true when the admin entered an inclusive end date
