@@ -61,6 +61,12 @@ export const RoomManagementTab: React.FC = () => {
   const [bulkStatus, setBulkStatus] = useState<RoomStatus>('Blocked');
   const [bulkUpdating, setBulkUpdating] = useState(false);
 
+  const [blockStartDate, setBlockStartDate] = useState('');
+  const [blockEndDate, setBlockEndDate] = useState('');
+  const [blockReason, setBlockReason] = useState('');
+  const [selectedBlockRoomIds, setSelectedBlockRoomIds] = useState<string[]>([]);
+  const [schedulingBlock, setSchedulingBlock] = useState(false);
+
   const [showModal, setShowModal] = useState(false);
   const [editingRoom, setEditingRoom] = useState<ExtendedRoom | null>(null);
 
@@ -502,6 +508,87 @@ export const RoomManagementTab: React.FC = () => {
           {bulkUpdating ? 'Updating Rooms...' : 'Apply to Selected Hotel'}
         </button>
         {propertyFilter === 'all' && <span className="text-[10px] text-red-600">Select one hotel above first.</span>}
+      </div>
+
+      {/* SCHEDULE ROOM BLOCK */}
+      <div className="bg-white border border-stone-200 p-4 md:p-5 space-y-4">
+        <div>
+          <div className="text-xs font-bold uppercase tracking-wider text-[#1A1A1A]">Schedule Room Blocking</div>
+          <p className="text-[11px] text-[#777] mt-1">Choose a date range and block selected physical rooms. The end date is the checkout date (exclusive), so 25 to 30 blocks five nights.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <label className="text-[11px] text-[#666] space-y-1">
+            <span className="block font-semibold">Block from</span>
+            <input type="date" value={blockStartDate} onChange={e => setBlockStartDate(e.target.value)} className="w-full border border-stone-200 px-3 py-2.5 text-xs" />
+          </label>
+          <label className="text-[11px] text-[#666] space-y-1">
+            <span className="block font-semibold">Until (checkout date)</span>
+            <input type="date" min={blockStartDate || undefined} value={blockEndDate} onChange={e => setBlockEndDate(e.target.value)} className="w-full border border-stone-200 px-3 py-2.5 text-xs" />
+          </label>
+          <label className="text-[11px] text-[#666] space-y-1">
+            <span className="block font-semibold">Reason (optional)</span>
+            <input value={blockReason} onChange={e => setBlockReason(e.target.value)} placeholder="Maintenance, private use..." className="w-full border border-stone-200 px-3 py-2.5 text-xs" />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-[#1A1A1A]">Select rooms <span className="text-[#777] font-normal">({selectedBlockRoomIds.length} selected)</span></div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setSelectedBlockRoomIds(rooms.filter(r => propertyFilter === 'all' || r.property_code === propertyFilter).map(r => r.id))} className="border border-stone-300 px-3 py-2 text-[10px] uppercase tracking-wide">Select all</button>
+            <button type="button" onClick={() => setSelectedBlockRoomIds([])} className="border border-stone-300 px-3 py-2 text-[10px] uppercase tracking-wide">Clear</button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 max-h-56 overflow-y-auto border border-stone-100 p-3">
+          {rooms.filter(r => propertyFilter === 'all' || r.property_code === propertyFilter).map(room => (
+            <label key={room.id} className="flex items-center gap-2 border border-stone-200 px-3 py-2 text-xs cursor-pointer hover:bg-stone-50">
+              <input type="checkbox" checked={selectedBlockRoomIds.includes(room.id)} onChange={e => setSelectedBlockRoomIds(prev => e.target.checked ? [...prev, room.id] : prev.filter(id => id !== room.id))} />
+              <span className="min-w-0"><span className="font-bold">{room.room_number}</span><span className="block text-[10px] text-[#777] truncate">{room.property_name} · {room.room_name}</span></span>
+            </label>
+          ))}
+          {rooms.filter(r => propertyFilter === 'all' || r.property_code === propertyFilter).length === 0 && <p className="text-xs text-[#777] col-span-full">No physical rooms found for this property.</p>}
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <p className="text-[10px] text-[#777]">Scheduled blocks reduce public booking availability for these dates. Existing reservations are not cancelled.</p>
+          <button
+            type="button"
+            disabled={schedulingBlock || !blockStartDate || !blockEndDate || blockStartDate >= blockEndDate || selectedBlockRoomIds.length === 0}
+            onClick={async () => {
+              const selectedRooms = rooms.filter(r => selectedBlockRoomIds.includes(r.id));
+              if (!selectedRooms.length) return;
+              if (!confirm(`Block ${selectedRooms.length} selected room(s) from ${blockStartDate} through the night before ${blockEndDate}?`)) return;
+              try {
+                setSchedulingBlock(true);
+                await Promise.all(selectedRooms.map(room => api.createBlockedRoom({
+                  property_id: room.property_id,
+                  property_code: room.property_code,
+                  room_type_id: room.room_type_id,
+                  room_code: room.room_code,
+                  room_id: room.id,
+                  room_number: room.room_number,
+                  start_date: blockStartDate,
+                  end_date: blockEndDate,
+                  end_date_inclusive: false,
+                  quantity: 1,
+                  reason: blockReason.trim() || 'Admin scheduled room block'
+                })));
+                setSelectedBlockRoomIds([]);
+                setBlockReason('');
+                await loadRooms();
+                alert(`${selectedRooms.length} room(s) scheduled as blocked successfully.`);
+              } catch (error: any) {
+                alert(error.message || 'Unable to schedule room blocking. Please check the blocked-room list before retrying.');
+              } finally {
+                setSchedulingBlock(false);
+              }
+            }}
+            className="bg-[#1A1A1A] text-white px-5 py-3 text-xs uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {schedulingBlock ? 'Scheduling...' : `Schedule ${selectedBlockRoomIds.length || ''} Room(s)`}
+          </button>
+        </div>
       </div>
 
       {/* ROOM TABLE */}
