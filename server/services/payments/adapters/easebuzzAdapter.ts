@@ -381,7 +381,7 @@ export class EasebuzzAdapter implements IPaymentGatewayAdapter {
         resJson = JSON.parse(responseText);
       } catch {
         const contentType = response.headers.get('content-type') || 'unknown content type';
-        const safePreview = responseText.replace(/\\s+/g, ' ').slice(0, 180);
+        const safePreview = responseText.replace(/\s+/g, ' ').slice(0, 180);
         throw new Error(
           `Easebuzz retrieve returned non-JSON response (HTTP ${response.status}, ${contentType}): ${safePreview}`
         );
