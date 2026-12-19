@@ -32,6 +32,21 @@ export class EasebuzzAdapter implements IPaymentGatewayAdapter {
   }
 
   /**
+   * Easebuzz Transaction/Refund APIs use the dashboard host, not the hosted-checkout host.
+   */
+  private getTransactionApiBaseUrl(config: PropertyGatewayConfig): string {
+    const isLive =
+      config.easebuzz_env === 'prod' ||
+      config.easebuzz_env === 'live' ||
+      config.mode === 'live' ||
+      process.env.SBM1_EASEBUZZ_ENV === 'prod' ||
+      process.env.SBM1_EASEBUZZ_ENV === 'live' ||
+      process.env.SBM1_EASEBUZZ_ENV === 'production';
+
+    return isLive ? 'https://dashboard.easebuzz.in' : 'https://testdashboard.easebuzz.in';
+  }
+
+  /**
    * Generate SHA-512 Hash for Payment Initiation (initiateLink)
    * Formula: key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5|udf6|udf7|udf8|udf9|udf10|salt
    */
@@ -338,8 +353,9 @@ export class EasebuzzAdapter implements IPaymentGatewayAdapter {
       };
     }
 
-    // Case B: Query server-to-server Transaction Retrieve API
-    const baseUrl = this.getBaseUrl(config);
+    // Case B: Query server-to-server Transaction Retrieve API.
+    // This API is hosted on dashboard.easebuzz.in, not pay.easebuzz.in.
+    const baseUrl = this.getTransactionApiBaseUrl(config);
     const retrieveHash = this.generateRetrieveHash(key, verifiedTxnId, salt);
 
     console.log(`[Easebuzz Verification - ${config.property_code}] Querying transaction status for txnid=${verifiedTxnId}`);
@@ -359,11 +375,21 @@ export class EasebuzzAdapter implements IPaymentGatewayAdapter {
         body: formParams.toString()
       });
 
-      if (!response.ok) {
-        throw new Error(`Easebuzz retrieve HTTP error: ${response.status}`);
+      const responseText = await response.text();
+      let resJson: any;
+      try {
+        resJson = JSON.parse(responseText);
+      } catch {
+        const contentType = response.headers.get('content-type') || 'unknown content type';
+        const safePreview = responseText.replace(/\\s+/g, ' ').slice(0, 180);
+        throw new Error(
+          `Easebuzz retrieve returned non-JSON response (HTTP ${response.status}, ${contentType}): ${safePreview}`
+        );
       }
 
-      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(`Easebuzz retrieve HTTP error: ${response.status} - ${resJson?.error_desc || resJson?.msg || 'Request rejected'}`);
+      }
 
       if (resJson && (resJson.status === 1 || resJson.status === true) && (resJson.data || resJson.msg)) {
         const txnData = resJson.data || resJson.msg;
@@ -464,7 +490,7 @@ export class EasebuzzAdapter implements IPaymentGatewayAdapter {
       };
     }
 
-    const baseUrl = this.getBaseUrl(config);
+    const baseUrl = this.getTransactionApiBaseUrl(config);
     const merchantRefundId = `REF_${params.property_code}_${Date.now()}`;
     const refundAmount = params.amount.toFixed(2);
     const easebuzzId = params.transaction_id;
