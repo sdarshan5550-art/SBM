@@ -2249,12 +2249,18 @@ ${JSON.stringify(liveAvail, null, 2)}
           const pgBlocks = await postgresGetBlockedRooms();
           const byId = new Map<string, any>();
           [...jsonBlocks, ...pgBlocks].forEach(block => byId.set(block.id, block));
-          return res.json([...byId.values()]);
+          return res.json([...byId.values()].map(block => ({
+            ...block,
+            is_indefinite: String(block.end_date).slice(0, 10) === '9999-12-31'
+          })));
         } catch (pgError: any) {
           console.error('[Blocked Rooms] PostgreSQL read failed; using JSON store:', pgError.message);
         }
       }
-      res.json(jsonBlocks);
+      res.json(jsonBlocks.map(block => ({
+        ...block,
+        is_indefinite: String(block.end_date).slice(0, 10) === '9999-12-31'
+      })));
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -2263,13 +2269,21 @@ ${JSON.stringify(liveAvail, null, 2)}
   app.post('/api/admin/blocked-rooms', authenticateAdmin, async (req, res) => {
     try {
       const block = req.body || {};
-      if (!block.property_code || !block.room_type_id || !block.start_date || !block.end_date) {
-        return res.status(400).json({ error: 'Property, room category, start date and end date are required.' });
+      const indefiniteEndDate = '9999-12-31';
+      const endDate = String(block.end_date || indefiniteEndDate);
+      const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+      const isValidDate = (value: string) => {
+        if (!datePattern.test(value)) return false;
+        const parsed = new Date(value + 'T00:00:00.000Z');
+        return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+      };
+      if (!['sbm-hotel', 'sbm-guest-house'].includes(String(block.property_code)) || !block.room_type_id || !isValidDate(String(block.start_date)) || !isValidDate(endDate)) {
+        return res.status(400).json({ error: 'Select a valid hotel, room category and start date.' });
       }
-      if (String(block.start_date) >= String(block.end_date)) {
-        return res.status(400).json({ error: 'End date must be after the exclusive end boundary.' });
+      if (String(block.start_date) >= endDate) {
+        return res.status(400).json({ error: 'End date must be after the start date.' });
       }
-      const room = db.getRoomTypes(block.property_code).find(r => r.id === block.room_type_id);
+      const room = db.getRoomTypes(block.property_code).find(r => r.id === block.room_type_id || r.room_code === block.room_type_id);
       if (!room) return res.status(400).json({ error: 'Selected room category does not belong to this property.' });
       const quantity = Number(block.quantity || 1);
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > Number(room.total_rooms || 0)) {
@@ -2278,7 +2292,10 @@ ${JSON.stringify(liveAvail, null, 2)}
       const created = db.createBlockedRoom({
         ...block,
         property_id: room.property_id,
+        room_type_id: room.id,
         room_code: room.room_code,
+        end_date: endDate,
+        room_id: block.room_id || null,
         quantity
       });
       if (isPostgresAvailable()) {

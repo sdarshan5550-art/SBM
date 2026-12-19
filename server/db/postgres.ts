@@ -2843,14 +2843,48 @@ export async function postgresGetBlockedRooms(): Promise<any[]> {
 export async function postgresCreateBlockedRoom(block: any): Promise<any> {
   if (!pool) throw new Error('PostgreSQL not available');
   const id = block.id || `blk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  // Resolve IDs against PostgreSQL's own parent records. The admin room list can
+  // contain legacy JSON IDs; never insert those blindly into FK columns.
+  let physicalRoom: any = null;
+  if (block.room_id || block.room_number) {
+    const physicalResult = await pool.query(`
+      SELECT id, property_id, property_code, room_type_id, room_code, room_number
+      FROM rooms
+      WHERE property_code = $1
+        AND (($2::text IS NOT NULL AND id = $2) OR ($3::text IS NOT NULL AND room_number = $3))
+      ORDER BY CASE WHEN id = $2 THEN 0 ELSE 1 END
+      LIMIT 1
+    `, [block.property_code, block.room_id || null, block.room_number || null]);
+    physicalRoom = physicalResult.rows[0] || null;
+    if (!physicalRoom) {
+      throw new Error(`Room ${block.room_number || block.room_id} was not found under ${block.property_code} in PostgreSQL. Refresh room inventory and retry.`);
+    }
+  }
+
+  const roomTypeResult = await pool.query(`
+    SELECT id, property_id, property_code, room_code, total_rooms
+    FROM room_types
+    WHERE property_code = $1
+      AND (($2::text IS NOT NULL AND id = $2) OR ($3::text IS NOT NULL AND room_code = $3))
+    ORDER BY CASE WHEN id = $2 THEN 0 ELSE 1 END
+    LIMIT 1
+  `, [block.property_code, physicalRoom?.room_type_id || block.room_type_id || null, physicalRoom?.room_code || block.room_code || null]);
+  const roomType = roomTypeResult.rows[0];
+  if (!roomType) throw new Error(`Room category does not belong to ${block.property_code} in PostgreSQL.`);
+  if (physicalRoom && (physicalRoom.property_id !== roomType.property_id || physicalRoom.room_type_id !== roomType.id)) {
+    throw new Error('Selected physical room does not belong to the selected hotel and room category.');
+  }
+
   const result = await pool.query(`
     INSERT INTO blocked_rooms
       (id, property_id, property_code, room_type_id, room_code, room_id, room_number, start_date, end_date, end_date_inclusive, quantity, reason, created_at)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CURRENT_TIMESTAMP)
     RETURNING id, property_id, property_code, room_type_id, room_code, room_id, room_number, start_date, end_date, end_date_inclusive, quantity, reason, created_at
   `, [
-    id, block.property_id, block.property_code, block.room_type_id, block.room_code,
-    block.room_id || null, block.room_number || null, block.start_date, block.end_date,
+    id, roomType.property_id, roomType.property_code, roomType.id, roomType.room_code,
+    physicalRoom?.id || null, physicalRoom?.room_number || block.room_number || null,
+    block.start_date, block.end_date || '9999-12-31',
     Boolean(block.end_date_inclusive), block.quantity || 1, block.reason || ''
   ]);
   const row = result.rows[0];
@@ -2858,6 +2892,7 @@ export async function postgresCreateBlockedRoom(block: any): Promise<any> {
     ...row,
     start_date: String(row.start_date).slice(0, 10),
     end_date: String(row.end_date).slice(0, 10),
+    is_indefinite: String(row.end_date).slice(0, 10) === '9999-12-31',
     end_date_inclusive: Boolean(row.end_date_inclusive),
     quantity: Number(row.quantity),
     created_at: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString()
