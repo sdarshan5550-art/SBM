@@ -2277,7 +2277,7 @@ ${JSON.stringify(liveAvail, null, 2)}
         const parsed = new Date(value + 'T00:00:00.000Z');
         return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
       };
-      if (!['sbm-hotel', 'sbm-guest-house'].includes(String(block.property_code)) || !block.room_type_id || !isValidDate(String(block.start_date)) || (!block.end_date && endDate !== indefiniteEndDate) || !isValidDate(endDate)) {
+      if (!['sbm-hotel', 'sbm-guest-house'].includes(String(block.property_code)) || !block.room_type_id || !isValidDate(String(block.start_date)) || !isValidDate(endDate)) {
         return res.status(400).json({ error: 'Select a valid hotel, room category and start date.' });
       }
       if (String(block.start_date) >= endDate) {
