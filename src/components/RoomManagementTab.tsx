@@ -523,8 +523,9 @@ export const RoomManagementTab: React.FC = () => {
             <input type="date" value={blockStartDate} onChange={e => setBlockStartDate(e.target.value)} className="w-full border border-stone-200 px-3 py-2.5 text-xs" />
           </label>
           <label className="text-[11px] text-[#666] space-y-1">
-            <span className="block font-semibold">Until (checkout date)</span>
+            <span className="block font-semibold">Until (checkout date, optional)</span>
             <input type="date" min={blockStartDate || undefined} value={blockEndDate} onChange={e => setBlockEndDate(e.target.value)} className="w-full border border-stone-200 px-3 py-2.5 text-xs" />
+            <span className="block text-[10px] text-[#777]">Leave empty to block indefinitely until manually removed.</span>
           </label>
           <label className="text-[11px] text-[#666] space-y-1">
             <span className="block font-semibold">Reason (optional)</span>
@@ -554,14 +555,15 @@ export const RoomManagementTab: React.FC = () => {
           <p className="text-[10px] text-[#777]">Scheduled blocks reduce public booking availability for these dates. Existing reservations are not cancelled.</p>
           <button
             type="button"
-            disabled={schedulingBlock || !blockStartDate || !blockEndDate || blockStartDate >= blockEndDate || selectedBlockRoomIds.length === 0}
+            disabled={schedulingBlock || !blockStartDate || (Boolean(blockEndDate) && blockStartDate >= blockEndDate) || selectedBlockRoomIds.length === 0}
             onClick={async () => {
               const selectedRooms = rooms.filter(r => selectedBlockRoomIds.includes(r.id));
               if (!selectedRooms.length) return;
-              if (!confirm(`Block ${selectedRooms.length} selected room(s) from ${blockStartDate} through the night before ${blockEndDate}?`)) return;
+              const endDateLabel = blockEndDate ? `through the night before ${blockEndDate}` : 'indefinitely until manually removed';
+              if (!confirm(`Block ${selectedRooms.length} selected room(s) at their respective properties from ${blockStartDate} ${endDateLabel}?`)) return;
               try {
                 setSchedulingBlock(true);
-                await Promise.all(selectedRooms.map(room => api.createBlockedRoom({
+                const results = await Promise.allSettled(selectedRooms.map(room => api.createBlockedRoom({
                   property_id: room.property_id,
                   property_code: room.property_code,
                   room_type_id: room.room_type_id,
@@ -569,15 +571,23 @@ export const RoomManagementTab: React.FC = () => {
                   room_id: room.id,
                   room_number: room.room_number,
                   start_date: blockStartDate,
-                  end_date: blockEndDate,
+                  end_date: blockEndDate || undefined,
                   end_date_inclusive: false,
                   quantity: 1,
                   reason: blockReason.trim() || 'Admin scheduled room block'
                 })));
-                setSelectedBlockRoomIds([]);
-                setBlockReason('');
+                const failed = results.filter(result => result.status === 'rejected');
+                const succeeded = results.length - failed.length;
+                setSelectedBlockRoomIds(failed.length ? selectedRooms.filter((_, index) => results[index].status === 'rejected').map(room => room.id) : []);
+                if (!failed.length) {
+                  setBlockReason('');
+                }
                 await loadRooms();
-                alert(`${selectedRooms.length} room(s) scheduled as blocked successfully.`);
+                if (failed.length) {
+                  alert(`${succeeded} room(s) blocked successfully; ${failed.length} failed. Failed rooms remain selected so you can retry. First error: ${String((failed[0] as PromiseRejectedResult).reason?.message || (failed[0] as PromiseRejectedResult).reason)}`);
+                } else {
+                  alert(`${succeeded} room(s) scheduled as blocked successfully.`);
+                }
               } catch (error: any) {
                 alert(error.message || 'Unable to schedule room blocking. Please check the blocked-room list before retrying.');
               } finally {
