@@ -2272,7 +2272,7 @@ ${JSON.stringify(liveAvail, null, 2)}
       const indefiniteEndDate = '9999-12-31';
       const startDate = String(block.start_date || '').trim().slice(0, 10);
       const endDate = String(block.end_date || indefiniteEndDate).trim().slice(0, 10);
-      const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
       const isValidDate = (value: string) => {
         if (!datePattern.test(value)) return false;
         const parsed = new Date(value + 'T00:00:00.000Z');
