@@ -2270,20 +2270,32 @@ ${JSON.stringify(liveAvail, null, 2)}
     try {
       const block = req.body || {};
       const indefiniteEndDate = '9999-12-31';
-      const endDate = String(block.end_date || indefiniteEndDate);
+      const endDate = String(block.end_date || indefiniteEndDate).trim().slice(0, 10);
+      const startDate = String(block.start_date || '').trim().slice(0, 10);
       const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
       const isValidDate = (value: string) => {
         if (!datePattern.test(value)) return false;
         const parsed = new Date(value + 'T00:00:00.000Z');
         return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
       };
-      if (!['sbm-hotel', 'sbm-guest-house'].includes(String(block.property_code)) || !block.room_type_id || !isValidDate(String(block.start_date)) || !isValidDate(endDate)) {
+
+      // Resolve scheduled single-room blocks from the canonical physical-room record.
+      // Older physical-room records can carry legacy category IDs; never trust those
+      // over the room's current property/category relationship.
+      const physicalRoom = block.room_id ? db.getPhysicalRoomById(String(block.room_id)) : null;
+      const propertyCode = physicalRoom?.property_code || String(block.property_code || '');
+      const categoryId = physicalRoom?.room_type_id || block.room_type_id || physicalRoom?.room_code || block.room_code;
+
+      if (!['sbm-hotel', 'sbm-guest-house'].includes(propertyCode) || !categoryId || !isValidDate(startDate) || !isValidDate(endDate)) {
         return res.status(400).json({ error: 'Select a valid hotel, room category and start date.' });
       }
-      if (String(block.start_date) >= endDate) {
+      if (startDate >= endDate) {
         return res.status(400).json({ error: 'End date must be after the start date.' });
       }
-      const room = db.getRoomTypes(block.property_code).find(r => r.id === block.room_type_id || r.room_code === block.room_type_id);
+      const room = db.getRoomTypes(propertyCode).find(r =>
+        r.id === categoryId || r.room_code === categoryId ||
+        r.room_code === physicalRoom?.room_code
+      );
       if (!room) return res.status(400).json({ error: 'Selected room category does not belong to this property.' });
       const quantity = Number(block.quantity || 1);
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > Number(room.total_rooms || 0)) {
@@ -2292,8 +2304,10 @@ ${JSON.stringify(liveAvail, null, 2)}
       const created = db.createBlockedRoom({
         ...block,
         property_id: room.property_id,
+        property_code: propertyCode,
         room_type_id: room.id,
         room_code: room.room_code,
+        start_date: startDate,
         end_date: endDate,
         room_id: block.room_id || null,
         quantity
