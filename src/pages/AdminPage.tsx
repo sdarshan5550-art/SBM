@@ -293,13 +293,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenBookingModal }) => {
   // Export Bookings to CSV
   const exportCSV = () => {
     if (bookings.length === 0) return;
-    const headers = ['Booking Number', 'Guest Name', 'Phone', 'Property', 'Room', 'Check In', 'Check Out', 'Nights', 'Total Amount', 'Status', 'Payment'];
+    const headers = ['Booking Number', 'Guest Name', 'Phone', 'Property', 'Room Category', 'Room Number(s)', 'Check In', 'Check Out', 'Nights', 'Total Amount', 'Status', 'Payment'];
     const rows = bookings.map(b => [
       b.booking_number,
       `"${b.guest_name}"`,
       b.guest_phone,
       `"${b.property_name}"`,
       `"${b.room_name}"`,
+      `"${(b.room_numbers?.length ? b.room_numbers : (b.room_number ? [b.room_number] : [])).join('; ') || 'Not assigned'}"`,
       b.check_in,
       b.check_out,
       b.nights,
@@ -888,7 +889,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenBookingModal }) => {
                     <th className="p-3">Booking ID</th>
                     <th className="p-3">Guest Name</th>
                     <th className="p-3">Property</th>
-                    <th className="p-3">Room</th>
+                    <th className="p-3">Room Category & Number</th>
                     <th className="p-3">Dates</th>
                     <th className="p-3">Total</th>
                     <th className="p-3">Status</th>
@@ -900,7 +901,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenBookingModal }) => {
                       <td className="p-3 font-mono text-[#C5A059] font-bold">{b.booking_number}</td>
                       <td className="p-3 font-semibold text-[#1A1A1A]">{b.guest_name}</td>
                       <td className="p-3">{b.property_name}</td>
-                      <td className="p-3">{b.room_name}</td>
+                      <td className="p-3"><div>{b.room_name}</div><div className="text-[10px] text-[#C5A059] font-semibold">{(b.room_numbers?.length ? b.room_numbers : (b.room_number ? [b.room_number] : [])).join(', ') || 'Room not assigned yet'}</div></td>
                       <td className="p-3">{b.check_in} to {b.check_out}</td>
                       <td className="p-3 font-bold text-[#1A1A1A]">₹{b.total_amount?.toLocaleString('en-IN')}</td>
                       <td className="p-3">
@@ -1089,7 +1090,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenBookingModal }) => {
                           <div className="text-[11px] text-[#666666]">{b.guest_phone}</div>
                         </td>
                         <td className="p-3">{b.property_name}</td>
-                        <td className="p-3">{b.rooms_requested} × {b.room_name}</td>
+                        <td className="p-3"><div>{b.rooms_requested} × {b.room_name}</div><div className="text-[10px] text-[#C5A059] font-semibold">{(b.room_numbers?.length ? b.room_numbers : (b.room_number ? [b.room_number] : [])).join(', ') || 'Room not assigned yet'}</div></td>
                         <td className="p-3">{b.check_in} to {b.check_out} ({b.nights}N)</td>
                         <td className="p-3 font-bold text-[#1A1A1A]">₹{b.total_amount?.toLocaleString('en-IN')}</td>
                         <td className="p-3">
@@ -1184,7 +1185,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenBookingModal }) => {
                     </div>
                     <div>
                       <span className="text-[#666666] block text-[10px] uppercase font-bold">Room Category & Occupancy</span>
-                      <span className="text-[#1A1A1A]">{selectedBooking.rooms_requested} × {selectedBooking.room_name} ({selectedBooking.adults}A, {selectedBooking.children}C)</span>
+                      <span className="text-[#1A1A1A]">{selectedBooking.rooms_requested} × {selectedBooking.room_name} ({selectedBooking.adults}A, {selectedBooking.children}C)</span><span className="block mt-1 text-[#C5A059] font-bold">Room No.: {(selectedBooking.room_numbers?.length ? selectedBooking.room_numbers : (selectedBooking.room_number ? [selectedBooking.room_number] : [])).join(', ') || 'Pending assignment'}</span>
                     </div>
                   </div>
 
