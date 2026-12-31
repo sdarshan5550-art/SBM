@@ -1514,7 +1514,7 @@ class DatabaseService {
         const bookedCount = activeBookings.reduce((sum, b) => sum + (b.rooms_requested || 1), 0);
 
         // Blocked rooms covering this night
-        const blocks = roomBlocks.filter(blk => blk.start_date <= nightDate && nightDate < blk.end_date);
+        const blocks = roomBlocks.filter(blk => blk.start_date <= nightDate && (Boolean((blk as any).end_date_inclusive) ? nightDate <= blk.end_date : nightDate < blk.end_date));
         const blockedCount = blocks.reduce((sum, blk) => sum + (blk.quantity || 1), 0);
 
         // Physical rooms marked Maintenance / Blocked in PMS must also be removed
@@ -3798,7 +3798,7 @@ class DatabaseService {
           const overlappingBlocked = blockedRooms.filter(br => {
             const matchesRoom = br.room_type_id === rt.id || br.room_code === rt.room_code;
             if (!matchesRoom) return false;
-            return br.start_date <= dateStr && dateStr < br.end_date;
+            return br.start_date <= dateStr && (Boolean((br as any).end_date_inclusive) ? dateStr <= br.end_date : dateStr < br.end_date);
           });
           const blockedCount = overlappingBlocked.reduce((sum, br) => sum + Number(br.quantity || 1), 0);
 
