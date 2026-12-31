@@ -1514,7 +1514,7 @@ class DatabaseService {
         const bookedCount = activeBookings.reduce((sum, b) => sum + (b.rooms_requested || 1), 0);
 
         // Blocked rooms covering this night
-        const blocks = roomBlocks.filter(blk => blk.start_date <= nightDate && nightDate < blk.end_date);
+        const blocks = roomBlocks.filter(blk => blk.start_date <= nightDate && (Boolean((blk as any).end_date_inclusive) ? nightDate <= blk.end_date : nightDate < blk.end_date));
         const blockedCount = blocks.reduce((sum, blk) => sum + (blk.quantity || 1), 0);
 
         // Physical rooms marked Maintenance / Blocked in PMS must also be removed
@@ -1694,8 +1694,35 @@ class DatabaseService {
       }
     }
 
+    // Assign real room numbers only when physical inventory fully reconciles with
+    // category availability for every night. Never guess when inventory differs.
+    if (!bookingData.room_number && !bookingData.room_numbers?.length) {
+      const dateCursor = new Date(bookingData.check_in + 'T00:00:00.000Z');
+      const checkOutDate = new Date(bookingData.check_out + 'T00:00:00.000Z');
+      let availableAcrossStay: string[] | null = null;
+      while (dateCursor < checkOutDate) {
+        const night = dateCursor.toISOString().slice(0, 10);
+        const availableThatNight = this.getPhysicalRooms(bookingData.property_code, night)
+          .filter(room => room.status === 'Available' &&
+            (room.room_type_id === bookingData.room_type_id || room.room_code === targetRes.roomType.room_code))
+          .map(room => String(room.room_number).trim()).filter(Boolean);
+        availableAcrossStay = availableAcrossStay === null ? availableThatNight :
+          availableAcrossStay.filter(number => availableThatNight.includes(number));
+        dateCursor.setUTCDate(dateCursor.getUTCDate() + 1);
+      }
+      // If category-level blocks/holds or incomplete physical inventory make the
+      // counts differ, leave the room unassigned rather than risk a wrong allocation.
+      if (availableAcrossStay && availableAcrossStay.length === targetRes.availableRooms &&
+          availableAcrossStay.length >= bookingData.rooms_requested) {
+        const assigned = availableAcrossStay.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+          .slice(0, bookingData.rooms_requested);
+        bookingData.room_numbers = assigned;
+        bookingData.room_number = assigned[0];
+      }
+    }
+
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-    const bookingNumber = `SBM-2026-${randomSuffix}`;
+    const bookingNumber = `SBM-${new Date().getFullYear()}-${randomSuffix}`;
     const now = new Date().toISOString();
 
     // Auto-create or link customer/guest account (preserving existing data, unverified until OTP)
@@ -1961,7 +1988,7 @@ class DatabaseService {
   public createBlockedRoom(blk: Omit<BlockedRoom, 'id' | 'created_at'>): BlockedRoom {
     const newBlk: BlockedRoom = {
       ...blk,
-      id: `blk-${Date.now()}`,
+      id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       created_at: new Date().toISOString()
     };
     this.data.blocked_rooms.push(newBlk);
@@ -2455,7 +2482,7 @@ class DatabaseService {
     });
 
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-    const bookingNumber = `SBM-2026-${randomSuffix}`;
+    const bookingNumber = `SBM-${new Date().getFullYear()}-${randomSuffix}`;
     const now = new Date().toISOString();
     const reservationId = `bk-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
 
@@ -3798,7 +3825,7 @@ class DatabaseService {
           const overlappingBlocked = blockedRooms.filter(br => {
             const matchesRoom = br.room_type_id === rt.id || br.room_code === rt.room_code;
             if (!matchesRoom) return false;
-            return br.start_date <= dateStr && dateStr < br.end_date;
+            return br.start_date <= dateStr && (Boolean((br as any).end_date_inclusive) ? dateStr <= br.end_date : dateStr < br.end_date);
           });
           const blockedCount = overlappingBlocked.reduce((sum, br) => sum + Number(br.quantity || 1), 0);
 

@@ -1827,7 +1827,7 @@ export async function postgresCreateReservation(input: any): Promise<any> {
       WHERE property_code = $1
         AND room_type_id = $2
         AND start_date < $3
-        AND end_date > $4
+        AND (end_date + CASE WHEN end_date_inclusive THEN 1 ELSE 0 END) > $4
     `, [propertyCode, roomTypeId, checkOut, checkIn]);
     const blockedCount = parseInt(blockedRes.rows[0].blocked, 10) || 0;
 
@@ -1862,6 +1862,69 @@ export async function postgresCreateReservation(input: any): Promise<any> {
     const availableRooms = Math.max(0, totalRooms - bookedCount - blockedCount - heldCount);
     if (availableRooms < roomsRequested) {
       throw new Error(`Insufficient inventory: Only ${availableRooms} room(s) available for selected dates.`);
+    }
+
+    // 6a. Allocate physical room numbers inside the same transaction. Room rows are
+    // locked so two simultaneous reservations cannot receive the same physical room.
+    const assignedRooms: Array<{ id: string; room_number: string }> = [];
+    if (input.room_number) {
+      const requestedRoom = await client.query(`
+        SELECT rm.id, rm.room_number
+        FROM rooms rm
+        WHERE rm.property_code = $1 AND rm.room_type_id = $2
+          AND rm.room_number = $3 AND rm.active = TRUE
+          AND rm.operational_status = 'AVAILABLE'
+          AND NOT EXISTS (
+            SELECT 1 FROM reservation_rooms rr
+            JOIN reservations reservation ON reservation.id = rr.reservation_id
+            WHERE reservation.property_code = $1
+              AND (rr.room_id = rm.id OR rr.room_number = rm.room_number)
+              AND rr.status NOT IN ('CANCELLED', 'CHECKED_OUT')
+              AND rr.check_in < $5 AND rr.check_out > $4
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM blocked_rooms br
+            WHERE br.property_code = $1 AND br.room_type_id = $2
+              AND (br.room_id = rm.id OR br.room_number = rm.room_number)
+              AND br.start_date < $5
+              AND (br.end_date + CASE WHEN br.end_date_inclusive THEN 1 ELSE 0 END) > $4
+          )
+        FOR UPDATE OF rm SKIP LOCKED
+      `, [propertyCode, roomTypeId, String(input.room_number), checkIn, checkOut]);
+      if (requestedRoom.rows.length === 0) {
+        throw new Error(`Room ${input.room_number} is not available for the selected dates.`);
+      }
+      assignedRooms.push(requestedRoom.rows[0]);
+    } else {
+      const candidates = await client.query(`
+        SELECT rm.id, rm.room_number
+        FROM rooms rm
+        WHERE rm.property_code = $1 AND rm.room_type_id = $2
+          AND rm.active = TRUE AND rm.operational_status = 'AVAILABLE'
+          AND NOT EXISTS (
+            SELECT 1 FROM reservation_rooms rr
+            JOIN reservations reservation ON reservation.id = rr.reservation_id
+            WHERE reservation.property_code = $1
+              AND (rr.room_id = rm.id OR rr.room_number = rm.room_number)
+              AND rr.status NOT IN ('CANCELLED', 'CHECKED_OUT')
+              AND rr.check_in < $4 AND rr.check_out > $3
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM blocked_rooms br
+            WHERE br.property_code = $1 AND br.room_type_id = $2
+              AND (br.room_id = rm.id OR br.room_number = rm.room_number)
+              AND br.start_date < $4
+              AND (br.end_date + CASE WHEN br.end_date_inclusive THEN 1 ELSE 0 END) > $3
+          )
+        ORDER BY rm.room_number
+        FOR UPDATE OF rm SKIP LOCKED
+      `, [propertyCode, roomTypeId, checkIn, checkOut]);
+
+      // Only auto-assign when the physical list exactly matches sellable inventory.
+      // This avoids guessing around category-level blocks, holds or legacy records.
+      if (candidates.rows.length === availableRooms && candidates.rows.length >= roomsRequested) {
+        assignedRooms.push(...candidates.rows.slice(0, roomsRequested));
+      }
     }
 
     // 7. Insert or update Guest
@@ -1912,7 +1975,7 @@ export async function postgresCreateReservation(input: any): Promise<any> {
       sourceBookingId,
       roomTypeId,
       roomType.name,
-      input.room_number || null,
+      assignedRooms[0]?.room_number || null,
       checkIn,
       checkOut,
       input.adults || 2,
@@ -1934,13 +1997,14 @@ export async function postgresCreateReservation(input: any): Promise<any> {
     // 9. Create Reservation Rooms
     for (let i = 0; i < roomsRequested; i++) {
       await client.query(`
-        INSERT INTO reservation_rooms (id, reservation_id, room_type_id, room_number, check_in, check_out, nightly_rate, number_of_nights, status, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        INSERT INTO reservation_rooms (id, reservation_id, room_type_id, room_id, room_number, check_in, check_out, nightly_rate, number_of_nights, status, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       `, [
         `resroom-${reservationId}-${i + 1}`,
         reservationId,
         roomTypeId,
-        i === 0 ? (input.room_number || null) : null,
+        assignedRooms[i]?.id || null,
+        assignedRooms[i]?.room_number || null,
         checkIn,
         checkOut,
         pricePerNight,
@@ -1974,7 +2038,8 @@ export async function postgresCreateReservation(input: any): Promise<any> {
       guest_email: input.guest_email || null,
       room_type_id: roomTypeId,
       room_name: roomType.name,
-      room_number: input.room_number || null,
+      room_number: assignedRooms[0]?.room_number || null,
+      room_numbers: assignedRooms.map(room => room.room_number),
       check_in: checkIn,
       check_out: checkOut,
       adults: input.adults || 2,
@@ -2054,7 +2119,7 @@ export async function postgresCompareDataConsistency(): Promise<{
 // 9. RESERVATION QUERIES & CANCELLATIONS
 export async function postgresGetReservations(filters?: any): Promise<any[]> {
   if (!pool) throw new Error('PostgreSQL not available');
-  let query = 'SELECT * FROM reservations WHERE 1=1';
+  let query = `SELECT reservations.*, ARRAY(SELECT rr.room_number FROM reservation_rooms rr WHERE rr.reservation_id = reservations.id AND rr.room_number IS NOT NULL ORDER BY rr.room_number) AS room_numbers FROM reservations WHERE 1=1`;
   const params: any[] = [];
 
   if (filters?.property_code && filters.property_code !== 'all') {
@@ -2100,6 +2165,7 @@ export async function postgresGetReservations(filters?: any): Promise<any[]> {
     room_type_id: b.room_type_id,
     room_name: b.room_name,
     room_number: b.room_number,
+    room_numbers: b.room_numbers || (b.room_number ? [b.room_number] : []),
     check_in: b.check_in instanceof Date ? b.check_in.toISOString().split('T')[0] : String(b.check_in).split('T')[0],
     check_out: b.check_out instanceof Date ? b.check_out.toISOString().split('T')[0] : String(b.check_out).split('T')[0],
     adults: b.adults,
@@ -2124,7 +2190,7 @@ export async function postgresGetReservations(filters?: any): Promise<any[]> {
 
 export async function postgresGetReservationByIdOrNumber(idOrNumber: string, contact?: string): Promise<any | null> {
   if (!pool) throw new Error('PostgreSQL not available');
-  let query = 'SELECT * FROM reservations WHERE (id = $1 OR booking_number = $1 OR source_booking_id = $1)';
+  let query = `SELECT reservations.*, ARRAY(SELECT rr.room_number FROM reservation_rooms rr WHERE rr.reservation_id = reservations.id AND rr.room_number IS NOT NULL ORDER BY rr.room_number) AS room_numbers FROM reservations WHERE (id = $1 OR booking_number = $1 OR source_booking_id = $1)`;
   const params: any[] = [idOrNumber];
   if (contact) {
     params.push(contact);
@@ -2145,6 +2211,7 @@ export async function postgresGetReservationByIdOrNumber(idOrNumber: string, con
     room_type_id: b.room_type_id,
     room_name: b.room_name,
     room_number: b.room_number,
+    room_numbers: b.room_numbers || (b.room_number ? [b.room_number] : []),
     check_in: b.check_in instanceof Date ? b.check_in.toISOString().split('T')[0] : String(b.check_in).split('T')[0],
     check_out: b.check_out instanceof Date ? b.check_out.toISOString().split('T')[0] : String(b.check_out).split('T')[0],
     adults: b.adults,
@@ -2261,7 +2328,7 @@ export async function postgresCheckAvailability(query: any): Promise<any[]> {
       WHERE property_code = $1
         AND room_type_id = $2
         AND start_date < $3
-        AND end_date > $4
+        AND (end_date + CASE WHEN end_date_inclusive THEN 1 ELSE 0 END) > $4
     `, [rt.property_code, rt.id, checkOut, checkIn]);
     const blocked = parseInt(blockedRes.rows[0].blocked, 10) || 0;
 

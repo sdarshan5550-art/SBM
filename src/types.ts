@@ -178,6 +178,7 @@ export interface Booking {
   room_type_id: string;
   room_name: string; // Deluxe Room or Family Suite
   room_number?: string; // Assigned physical room number e.g. '104'
+  room_numbers?: string[]; // All assigned physical rooms for multi-room reservations
   adults: number;
   children: number;
   rooms_requested: number;
