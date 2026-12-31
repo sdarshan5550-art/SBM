@@ -1961,7 +1961,7 @@ class DatabaseService {
   public createBlockedRoom(blk: Omit<BlockedRoom, 'id' | 'created_at'>): BlockedRoom {
     const newBlk: BlockedRoom = {
       ...blk,
-      id: `blk-${Date.now()}`,
+      id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       created_at: new Date().toISOString()
     };
     this.data.blocked_rooms.push(newBlk);
