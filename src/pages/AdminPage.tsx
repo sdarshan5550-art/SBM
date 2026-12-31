@@ -1066,7 +1066,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenBookingModal }) => {
                     <th className="p-3">Booking ID</th>
                     <th className="p-3">Guest & Phone</th>
                     <th className="p-3">Property</th>
-                    <th className="p-3">Room</th>
+                    <th className="p-3">Room Category & Number</th>
                     <th className="p-3">Stay Dates</th>
                     <th className="p-3">Total Amount</th>
                     <th className="p-3">Payment</th>
