@@ -2163,6 +2163,7 @@ export async function postgresGetReservations(filters?: any): Promise<any[]> {
     room_type_id: b.room_type_id,
     room_name: b.room_name,
     room_number: b.room_number,
+    room_numbers: b.room_numbers || (b.room_number ? [b.room_number] : []),
     check_in: b.check_in instanceof Date ? b.check_in.toISOString().split('T')[0] : String(b.check_in).split('T')[0],
     check_out: b.check_out instanceof Date ? b.check_out.toISOString().split('T')[0] : String(b.check_out).split('T')[0],
     adults: b.adults,
@@ -2187,7 +2188,7 @@ export async function postgresGetReservations(filters?: any): Promise<any[]> {
 
 export async function postgresGetReservationByIdOrNumber(idOrNumber: string, contact?: string): Promise<any | null> {
   if (!pool) throw new Error('PostgreSQL not available');
-  let query = 'SELECT * FROM reservations WHERE (id = $1 OR booking_number = $1 OR source_booking_id = $1)';
+  let query = `SELECT reservations.*, ARRAY(SELECT rr.room_number FROM reservation_rooms rr WHERE rr.reservation_id = reservations.id AND rr.room_number IS NOT NULL ORDER BY rr.room_number) AS room_numbers FROM reservations WHERE (id = $1 OR booking_number = $1 OR source_booking_id = $1)`;
   const params: any[] = [idOrNumber];
   if (contact) {
     params.push(contact);
@@ -2208,6 +2209,7 @@ export async function postgresGetReservationByIdOrNumber(idOrNumber: string, con
     room_type_id: b.room_type_id,
     room_name: b.room_name,
     room_number: b.room_number,
+    room_numbers: b.room_numbers || (b.room_number ? [b.room_number] : []),
     check_in: b.check_in instanceof Date ? b.check_in.toISOString().split('T')[0] : String(b.check_in).split('T')[0],
     check_out: b.check_out instanceof Date ? b.check_out.toISOString().split('T')[0] : String(b.check_out).split('T')[0],
     adults: b.adults,
