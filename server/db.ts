@@ -1695,7 +1695,7 @@ class DatabaseService {
     }
 
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-    const bookingNumber = `SBM-2026-${randomSuffix}`;
+    const bookingNumber = `SBM-${new Date().getFullYear()}-${randomSuffix}`;
     const now = new Date().toISOString();
 
     // Auto-create or link customer/guest account (preserving existing data, unverified until OTP)
@@ -2455,7 +2455,7 @@ class DatabaseService {
     });
 
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-    const bookingNumber = `SBM-2026-${randomSuffix}`;
+    const bookingNumber = `SBM-${new Date().getFullYear()}-${randomSuffix}`;
     const now = new Date().toISOString();
     const reservationId = `bk-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
 
