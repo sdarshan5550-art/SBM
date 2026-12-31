@@ -1903,7 +1903,9 @@ export async function postgresCreateReservation(input: any): Promise<any> {
           AND rm.active = TRUE AND rm.operational_status = 'AVAILABLE'
           AND NOT EXISTS (
             SELECT 1 FROM reservation_rooms rr
-            WHERE (rr.room_id = rm.id OR rr.room_number = rm.room_number)
+            JOIN reservations reservation ON reservation.id = rr.reservation_id
+            WHERE reservation.property_code = $1
+              AND (rr.room_id = rm.id OR rr.room_number = rm.room_number)
               AND rr.status NOT IN ('CANCELLED', 'CHECKED_OUT')
               AND rr.check_in < $4 AND rr.check_out > $3
           )
