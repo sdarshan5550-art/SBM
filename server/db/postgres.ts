@@ -1827,7 +1827,7 @@ export async function postgresCreateReservation(input: any): Promise<any> {
       WHERE property_code = $1
         AND room_type_id = $2
         AND start_date < $3
-        AND end_date > $4
+        AND (end_date + CASE WHEN end_date_inclusive THEN 1 ELSE 0 END) > $4
     `, [propertyCode, roomTypeId, checkOut, checkIn]);
     const blockedCount = parseInt(blockedRes.rows[0].blocked, 10) || 0;
 
@@ -2261,7 +2261,7 @@ export async function postgresCheckAvailability(query: any): Promise<any[]> {
       WHERE property_code = $1
         AND room_type_id = $2
         AND start_date < $3
-        AND end_date > $4
+        AND (end_date + CASE WHEN end_date_inclusive THEN 1 ELSE 0 END) > $4
     `, [rt.property_code, rt.id, checkOut, checkIn]);
     const blocked = parseInt(blockedRes.rows[0].blocked, 10) || 0;
 
