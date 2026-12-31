@@ -1876,7 +1876,9 @@ export async function postgresCreateReservation(input: any): Promise<any> {
           AND rm.operational_status = 'AVAILABLE'
           AND NOT EXISTS (
             SELECT 1 FROM reservation_rooms rr
-            WHERE (rr.room_id = rm.id OR rr.room_number = rm.room_number)
+            JOIN reservations reservation ON reservation.id = rr.reservation_id
+            WHERE reservation.property_code = $1
+              AND (rr.room_id = rm.id OR rr.room_number = rm.room_number)
               AND rr.status NOT IN ('CANCELLED', 'CHECKED_OUT')
               AND rr.check_in < $5 AND rr.check_out > $4
           )
@@ -2115,7 +2117,7 @@ export async function postgresCompareDataConsistency(): Promise<{
 // 9. RESERVATION QUERIES & CANCELLATIONS
 export async function postgresGetReservations(filters?: any): Promise<any[]> {
   if (!pool) throw new Error('PostgreSQL not available');
-  let query = 'SELECT * FROM reservations WHERE 1=1';
+  let query = `SELECT reservations.*, ARRAY(SELECT rr.room_number FROM reservation_rooms rr WHERE rr.reservation_id = reservations.id AND rr.room_number IS NOT NULL ORDER BY rr.room_number) AS room_numbers FROM reservations WHERE 1=1`;
   const params: any[] = [];
 
   if (filters?.property_code && filters.property_code !== 'all') {
