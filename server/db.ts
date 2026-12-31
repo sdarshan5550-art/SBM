@@ -1694,6 +1694,33 @@ class DatabaseService {
       }
     }
 
+    // Assign real room numbers only when physical inventory fully reconciles with
+    // category availability for every night. Never guess when inventory differs.
+    if (!bookingData.room_number && !bookingData.room_numbers?.length) {
+      const dateCursor = new Date(bookingData.check_in + 'T00:00:00.000Z');
+      const checkOutDate = new Date(bookingData.check_out + 'T00:00:00.000Z');
+      let availableAcrossStay: string[] | null = null;
+      while (dateCursor < checkOutDate) {
+        const night = dateCursor.toISOString().slice(0, 10);
+        const availableThatNight = this.getPhysicalRooms(bookingData.property_code, night)
+          .filter(room => room.status === 'Available' &&
+            (room.room_type_id === bookingData.room_type_id || room.room_code === targetRes.roomType.room_code))
+          .map(room => String(room.room_number).trim()).filter(Boolean);
+        availableAcrossStay = availableAcrossStay === null ? availableThatNight :
+          availableAcrossStay.filter(number => availableThatNight.includes(number));
+        dateCursor.setUTCDate(dateCursor.getUTCDate() + 1);
+      }
+      // If category-level blocks/holds or incomplete physical inventory make the
+      // counts differ, leave the room unassigned rather than risk a wrong allocation.
+      if (availableAcrossStay && availableAcrossStay.length === targetRes.availableRooms &&
+          availableAcrossStay.length >= bookingData.rooms_requested) {
+        const assigned = availableAcrossStay.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+          .slice(0, bookingData.rooms_requested);
+        bookingData.room_numbers = assigned;
+        bookingData.room_number = assigned[0];
+      }
+    }
+
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
     const bookingNumber = `SBM-${new Date().getFullYear()}-${randomSuffix}`;
     const now = new Date().toISOString();
